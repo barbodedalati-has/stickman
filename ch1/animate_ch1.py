@@ -192,17 +192,17 @@ def c1_03(t):
 def c1_04(t):
     ov = "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone")
                  for x in range(-64, 1344, 2*BS) for k in range(3))
-    # Orange hops block to block, touching down for a split second on each block top
+    # Purple hops block to block, touching down for a split second on each block top
     tops = [-64 + BS/2 + 2*BS*i for i in range(12)]; hopd, touch = 0.38, 0.07; tt = 0.0; drawn = False
     for a, b in zip(tops, tops[1:]):
         h = hop(t, tt, a, b, hopd, height=60)
-        if h: ov += draw_stickman(h[2], h[0], h[1], SC, who="orange"); drawn = True; break
+        if h: ov += draw_stickman(h[2], h[0], h[1], SC, who="purple"); drawn = True; break
         tt += hopd
-        if t < tt + touch: ov += draw_stickman("land", b, GROUND, SC, who="orange"); drawn = True; break
+        if t < tt + touch: ov += draw_stickman("land", b, GROUND, SC, who="purple"); drawn = True; break
         tt += touch
-    # Purple drifts across in a floating glide
+    # Orange drifts across in a floating glide ("Orange doesn't jump")
     gx = -160 + 230*max(0, t-0.4); gy = GROUND - 90 + 10*math.sin(t*2.2)
-    ov += draw_stickman("glide", gx, gy, SC, who="purple")
+    ov += draw_stickman("glide", gx, gy, SC, who="orange")
     return compose("c1_skim", ov, zoom=1.0+0.04*seg(t, 0, 5.5))
 
 def c1_05(t):
