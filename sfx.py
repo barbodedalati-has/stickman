@@ -217,6 +217,22 @@ LIB.update(note_c5=lambda: note(523.25), note_e5=lambda: note(659.25), note_g4=l
            crystal_sweep=crystal_sweep, clicks_cascade=clicks_cascade, record_scratch=record_scratch, string_hold=string_hold,
            palm_slap=palm_slap)
 
+def wind(d=10.0):
+    tt = t_(d); n = rng.standard_normal(len(tt))
+    k = 0.01 + 0.02*(0.5 + 0.5*np.sin(2*np.pi*0.13*tt))
+    y = np.empty_like(n); a = 0.0
+    for i, v in enumerate(n): a += k[i]*(v - a); y[i] = a
+    return norm(y*env(len(tt), 1.0, 1.5), 0.5)
+def lava_bed(d=10.0):
+    tt = t_(d); r = lp(rng.standard_normal(len(tt)), 0.008)*8
+    out = r*env(len(tt), 0.8, 1.2); g = gurgle(d)*0.5; out[:len(g)] += g
+    return norm(out, 0.55)
+def dizzy(d=1.6):
+    tt = t_(d); f = 900 + 300*np.sin(2*np.pi*3*tt)
+    return norm(np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.05, 0.4)*0.5 + 0.5*np.sin(2*np.pi*np.cumsum(f*1.5)/SR)*env(len(tt), 0.05, 0.4), 0.35)
+def tiny_note(): return note(1046, 0.5, 0.6)
+LIB.update(wind=wind, lava_bed=lava_bed, dizzy=dizzy, tiny_note=tiny_note)
+
 if __name__=="__main__":
     os.makedirs("sfx",exist_ok=True)
     for k,f in LIB.items(): sf.write(f"sfx/{k}.wav", f().astype(np.float32), SR)

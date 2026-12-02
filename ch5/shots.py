@@ -9,7 +9,7 @@ VO = {
  "c5_04": "Ice. Which is lava's quieter, more embarrassing cousin.",
  "c5_06": "They have thirty seconds.",
 }
-LAVA = 590; SHORE = 700
+LAVA = 605; SHORE = 700; CAP = 16
 def shore(): return platform(SHORE, 1344, kind="stone", under="dark")
 
 def horiz(x_hip, y_hip, who, pose="reach", scale=SC):
@@ -19,8 +19,8 @@ def horiz(x_hip, y_hip, who, pose="reach", scale=SC):
 # --- shot 1: Yellow dives back; the chain forms -----------------------------------------------
 PIG_X = 455
 def c5_01(t):
-    sink = 6*t
-    ov = block(PIG_X - 48, GROUND + 8 + sink, "slab", w=96, h=34) + pig(PIG_X, GROUND + 8 + sink, t, 0.8, flip=False)
+    sy = GROUND + min(CAP, 3*t)
+    ov = block(PIG_X - 48, sy, "slab", w=96, h=56) + pig(PIG_X, sy, t, 0.8, flip=False)
     ov += lava_sea(t, LAVA) + shore()
     # Yellow
     yh = (565, GROUND - 40)
@@ -48,12 +48,13 @@ def c5_01(t):
 def c5_02(t):
     slab_gone = t > 0.5
     ov = ""
-    if not slab_gone: ov += block(PIG_X - 48, GROUND + 8 + 6*(t+3.5), "slab", w=96, h=34)
+    if t < 0.45: ov += block(PIG_X - 48, GROUND + CAP, "slab", w=96, h=56)
+    elif t < 1.2: ov += block(PIG_X - 48, GROUND + CAP + 200*(t - 0.45)**2 + 60*(t - 0.45), "slab", w=96, h=56)
     ov += lava_sea(t, LAVA) + shore()
     pull = ease(seg(t, 0.55, 1.5))
     dx = 230*pull
     # the pig, now in Yellow's hands
-    if t < 0.4: ov += pig(PIG_X, GROUND + 30, t, 0.8)
+    if t < 0.4: ov += pig(PIG_X, GROUND + CAP, t, 0.8)
     yhx = 565 + dx
     ov += horiz(900 + dx*0.35, GROUND - 12, "green") + horiz(760 + dx*0.6, GROUND - 12, "orange")
     if t >= 0.4: ov += pig(yhx - 112, GROUND - 22 + 10*math.sin(t*12)*(1-pull), t, 0.7, rot=-10)
@@ -147,7 +148,64 @@ SHOTS = [
  ("c5_01", 6.0, c5_01, [(0.6, "sfx/whoosh.wav", .4), (0.9, "sfx/grab.wav", .5), (1.25, "sfx/grab.wav", .45), (0.0, "sfx/gurgle.wav", .3), (2.2, "ch5/vo/c5_01.wav", 1.0)]),
  ("c5_02", 4.5, c5_02, [(0.4, "sfx/grab.wav", .5), (0.45, "sfx/lava_splash.wav", .6), (0.5, "sfx/sizzle.wav", .4), (0.6, "sfx/stone_scrape.wav", .45), (1.55, "sfx/snow_thud.wav", .5)]),
  ("c5_03", 4.0, c5_03, [(1.0, "sfx/lick.wav", .6), (1.6, "sfx/lick.wav", .5), (2.3, "sfx/oink.wav", .5)]),
- ("c5_04", 6.5, c5_04, [(0.2, "sfx/footsteps.wav", .2), (1.0, "sfx/ice_crackle.wav", .35), (1.4, "ch5/vo/c5_04.wav", 1.0), (3.5, "sfx/ice_crackle.wav", .3)]),
+ ("c5_04", 7.5, c5_04, [(0.2, "sfx/footsteps.wav", .2), (1.0, "sfx/ice_crackle.wav", .35), (1.4, "ch5/vo/c5_04.wav", 1.0), (3.5, "sfx/ice_crackle.wav", .3)]),
  ("c5_05", 5.5, c5_05, [(0.0, "sfx/skate.wav", .45), (0.4, "sfx/wobble.wav", .35), (1.6, "sfx/wobble.wav", .3), (3.0, "sfx/snow_thud.wav", .7), (2.0, "sfx/skate.wav", .3)]),
  ("c5_06", 5.5, c5_06, [(1.0, "sfx/crack_sharp.wav", .4), (1.95, "sfx/shatter.wav", .55), (3.2, "ch5/vo/c5_06.wav", 1.0)]),
+]
+
+# ================================================================ additions
+card5 = chapter_card(5, "THE ICE SLIDE", "blue")
+
+def x5_strain(t):
+    """Close on the chain: Yellow's fingers stretching for the pig."""
+    CAM.update(zoom=lerp(1.9, 1.6, seg(t, 0, 7)), cx=lerp(520, 600, seg(t, 0, 7)), cy=500)
+    try: return c5_01(2.5 + t*0.4)
+    finally: CAM.clear()
+
+def x5_ice_slip(t):
+    ov = ice_floor(GROUND)
+    for i, who in enumerate(["green", "orange", "yellow", "red"]):
+        pose, x = walker(t, 0, 520 - i*95, 2000, 120, seed=i*0.3)
+        ov += actor(pose, x, GROUND, who, ground=GROUND, rot=3*math.sin(t*5 + i))
+        if who == "yellow": ov += carried_pig(pose, x, GROUND, SC, 0.55)
+    # Blue slips: feet shoot forward, arms windmill... Purple catches Blue's hand
+    if t < 1.2: pose, bx, rot = M.walk_at(t*110, SC), 160 + 110*t, 0
+    elif t < 3.2:
+        u = (t - 1.2)/2.0; bx = 292 + 30*math.sin(u*5); rot = -25*ease(seg(t, 1.2, 1.6)) + 10*math.sin(t*9)
+        pose = lerp_pose("fall", "side", 0.3 + 0.3*math.sin(t*12))
+    else:
+        u = ease(seg(t, 3.2, 3.7)); bx = 292; rot = lerp(-15, 0, u); pose = lerp_pose("fall", M.idle("side", t), u)
+    ov += actor(pose, bx, GROUND, "blue", ground=GROUND, rot=rot)
+    pp = M.walk_at(t*110, SC) if t < 2.4 else lerp_pose("pull", M.idle("side", t), ease(seg(t, 3.4, 3.9)))
+    ov += actor(pp, 360 if t >= 2.4 else min(360, 90 + 110*t), GROUND, "purple", ground=GROUND, flip=t >= 2.4)
+    return compose("ice", ov, zoom=1.15, cx=420, cy=420)
+
+def x5_purple_spin(t):
+    ov = ice_floor(GROUND, t=t) + snowbank(1060)
+    # Red pops out of the snowbank and shakes the snow off
+    if t < 1.2: ov += actor("splat", 990, GROUND - 40, "red", rot=10) + f'<ellipse cx="1000" cy="{GROUND - 110}" rx="44" ry="60" fill="#FFFFFF"/>'
+    else:
+        u = ease(seg(t, 1.2, 1.6)); ov += actor(lerp_pose("splat", M.idle("side", t, amount=2), u), lerp(990, 930, u), GROUND, "red", ground=GROUND, flip=True, rot=12*math.sin(t*20)*seg(t, 1.6, 2.6)*(1 - seg(t, 2.6, 2.8)))
+        for k in range(10):
+            ph = seg(t, 1.6, 2.8); a = k*0.63
+            ov += f'<circle cx="{930 + 70*ph*math.cos(a):.1f}" cy="{GROUND - 150 + 70*ph*math.sin(a) + 80*ph*ph:.1f}" r="5" fill="#fff" opacity="{1-ph:.2f}"/>'
+    # Purple glides past in a graceful spin
+    px = 120 + 150*t; ov += actor("surf", px, GROUND, "purple", ground=GROUND, flip=(int(t*4) % 2 == 1))
+    for i, (who, x) in enumerate([("green", 1180), ("orange", 1240), ("yellow", 760), ("blue", 680)]):
+        ov += actor(M.idle("side", t, seed=i), x, GROUND, who, ground=GROUND, flip=x > 1000)
+        if who == "yellow": ov += carried_pig("carry", x, GROUND, SC, 0.55)
+    return compose("ice", ov, zoom=1.05, cx=700, cy=400)
+
+def x5_tower_pan(t):
+    u = ease(seg(t, 0.3, 7.5))
+    ov = f'<circle cx="{GB[0]}" cy="{GB[1]}" r="{48 + 6*math.sin(t*8):.1f}" fill="#FF3B1F" opacity="0.25"/>'
+    ov += crack_path(jag(GB[0]-22, GB[1]-24, GB[0]+18, GB[1]+26, n=5, amp=8, seed=5), 1, w=3, glow="#FFF1B0")
+    return compose("fin_tower", ov, zoom=lerp(2.2, 1.5, u), cx=lerp(1080, 930, u), cy=lerp(600, 160, u), fade=seg(t, 0, 0.6))
+
+SHOTS += [
+ ("card5", 5.0, card5, [(0.3, "sfx/footsteps.wav", .2)]),
+ ("x5_strain", 6.5, x5_strain, [(0.0, "sfx/heartbeat.wav", .6), (2.3, "sfx/heartbeat.wav", .5), (0.0, "sfx/lava_bed.wav", .3)]),
+ ("x5_ice_slip", 6.0, x5_ice_slip, [(0.0, "sfx/footsteps.wav", .2), (1.2, "sfx/skate.wav", .35), (1.3, "sfx/wobble.wav", .4), (2.5, "sfx/grab.wav", .45), (0.0, "sfx/ice_crackle.wav", .25)]),
+ ("x5_purple_spin", 6.0, x5_purple_spin, [(0.0, "sfx/skate.wav", .35), (1.2, "sfx/snow_thud.wav", .35), (1.6, "sfx/wobble.wav", .25)]),
+ ("x5_tower_pan", 8.0, x5_tower_pan, [(0.0, "sfx/wind.wav", .4), (2.0, "sfx/heartbeat.wav", .4), (5.0, "sfx/heartbeat.wav", .45)]),
 ]

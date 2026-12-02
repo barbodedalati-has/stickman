@@ -102,9 +102,10 @@ def f_03(t):
 
 # --- f_04: Blue's block cracks; Blue jumps anyway ---------------------------------------------------
 def f_04(t):
-    ov = block(260, GROUND, "stone") + "".join(block(x, GROUND - 40, "grass") for x in range(640, 960, BS))
-    cr = seg(t, 0.4, 1.0)
-    ov += crack_path(jag(268, GROUND + 4, 316, GROUND + 60, n=4, amp=8, seed=2), cr, w=3, glow="#ffffff")
+    ov = "".join(block(x, GROUND - 40, "grass") for x in range(640, 960, BS))
+    if t < 3.4:   # Blue's cracked block (crumbles away once Blue has jumped)
+        cr = seg(t, 0.4, 1.0)
+        ov += block(260, GROUND, "stone") + crack_path(jag(268, GROUND + 4, 316, GROUND + 60, n=4, amp=8, seed=2), cr, w=3, glow="#ffffff")
     for i, (who, x) in enumerate([("green", 700), ("orange", 760), ("purple", 820), ("red", 880), ("yellow", 940)]):
         pose = M.idle("side", t, seed=i, amount=1.0)
         if t > 4.2: pose = lerp_pose(pose, M.idle("cheer", t, seed=i), ease(seg(t, 4.2, 4.5)))
@@ -129,7 +130,7 @@ def f_04(t):
 def f_05(t):
     ov = "".join(block(x, GROUND, "grass") for x in range(100, 484, BS))
     ov += "".join(block(x, 300, "gold") for x in range(980, 1180, BS)) + golden(1080, 230, 1.2, 1.0, cracks=3 + int(t))
-    ov += ring(1080, 230, 58, 0.08 - 0.012*t, t)
+    ov += ring(1080, 230, 58, max(0.004, 0.08 - 0.011*t), t)
     for i, (who, x) in enumerate([("blue", 160), ("purple", 220), ("red", 280), ("yellow", 340), ("green", 400), ("orange", 455)]):
         pose = lerp_pose(M.idle("side", t, seed=i*0.3), "peer", 0.3)
         ov += actor(pose, x, GROUND, who, ground=GROUND)
@@ -202,20 +203,20 @@ def f_08(t):
     return compose("h1_golden", ov, zoom=1.15, cx=620 + shake, cy=370, flash=ease(seg(t, 3.4, 4.5)))
 
 # --- f_09: the course rebuilds; they land in a heap --------------------------------------------------
-def heap(t, t_land=3.0, scale=SC):
+PILE = [  # who, hip x, height above platform, face-up?, tilt   (Red at the very bottom)
+    ("red", 640, 0, True, 0), ("orange", 668, 16, False, -4), ("green", 610, 30, True, 5),
+    ("yellow", 660, 44, False, 3), ("purple", 625, 58, True, -6), ("blue", 650, 74, False, 2)]
+def heap(t, t_land=3.0, scale=SC, exclude=()):
+    """The cast lands one by one into a single stacked pile on the golden platform."""
     g = ""
-    order = [("red", 560, 0, -90), ("green", 640, -8, 85), ("orange", 720, -4, -80), ("yellow", 600, -26, 100),
-             ("purple", 690, -30, -100), ("blue", 640, -48, 0)]
-    for k, (who, x, dy, rot) in enumerate(order):
-        tl = t_land + k*0.12
-        if t < tl:
-            u = clamp(1 - (tl - t)/1.0); y = lerp(-200, GROUND + dy, u*u); r = rot*u
+    for k, (who, x, h, up, tilt) in enumerate(PILE):
+        if who in exclude: continue
+        tl = t_land + k*0.15; final_y = GROUND - h
+        if t < tl:   # falling in, rotating to lie flat
+            u = clamp(1 - (tl - t)/0.9); y = lerp(-220, final_y - 100*scale, u*u)
+            g += actor("fall", x, y + 110*scale, who, scale=scale, rot=(-90 if up else 90)*u)
         else:
-            y = GROUND + dy; r = rot
-        if who == "blue":
-            g += actor("fall" if t < tl else "land", x, y, who, scale=scale)
-        else:
-            g += actor("fall", x, y + (110*scale*abs(math.sin(math.radians(r))) if t >= tl else 0) - 0, who, scale=scale, rot=r)
+            g += lying(x, final_y, who, scale=scale, face_up=up, pose="fall" if who != "red" else "side", tilt=tilt)
     return g
 
 def f_09(t):
@@ -232,18 +233,25 @@ def f_09(t):
     return compose("c1_start", ov, zoom=1.0 + 0.1*seg(t, 3.0, 6.0), cx=640, cy=470, flash=1 - seg(t, 0, 0.8))
 
 # --- f_10: Blue emerges, pig on head ----------------------------------------------------------------
+TOP = GROUND - 74    # top of the pile
+def blue_up(t):
+    """Blue, the one on top, sits up out of the pile and gets to its feet (pig on Blue's head)."""
+    u = ease(seg(t, 0.4, 1.6))
+    if u < 1:
+        g = actor(lerp_pose("fall", "land", u), 650, TOP + 110*SC*(1-u)*0.9, "blue", rot=90*(1-u))
+        hx = 650 + 80*(1-u); hy = TOP - 200*SC*u - 10
+    else:
+        g = actor(M.idle("freeze", t, amount=1.2), 650, TOP, "blue"); hx, hy = 650, TOP - 230*SC
+    return g + pig(hx - 8, hy - 4, t, 0.5, rot=12*(1-u))
+
 def f_10(t):
-    ov = "".join(block(x, GROUND, "gold") for x in range(480, 800, BS)) + heap(99, 0)
-    up = ease(seg(t, 0.4, 1.4))
-    bp = lerp_pose("land", M.idle("freeze", t, amount=1.2), up)
-    ov += actor(bp, 640, GROUND - 48 - 40*up, "blue")
-    ov += pig(632, GROUND - 48 - 40*up - 230*SC, t, 0.5)
+    ov = "".join(block(x, GROUND, "gold") for x in range(480, 800, BS)) + heap(99, 0, exclude=("blue",)) + blue_up(t)
     return compose("c1_start", ov, zoom=1.35, cx=640, cy=470)
 
 def f_11(t):
-    ov = "".join(block(x, GROUND, "gold") for x in range(480, 800, BS)) + heap(99, 0)
-    ov += actor(M.idle("freeze", t), 640, GROUND - 88, "blue") + pig(632, GROUND - 88 - 230*SC, t, 0.5)
-    ov += thumbs_up(560, GROUND - 20, SC, "#E0262B", ease(seg(t, 0.4, 0.9)))
+    ov = "".join(block(x, GROUND, "gold") for x in range(480, 800, BS)) + heap(99, 0, exclude=("blue",)) + blue_up(9)
+    # Red, squashed at the very bottom, raises one hand out of the pile: thumbs up
+    ov += thumbs_up(588, GROUND - 6, SC*1.25, "#E0262B", ease(seg(t, 0.4, 0.9)))
     return compose("c1_start", ov, zoom=1.35, cx=620, cy=480, fade=1 - seg(t, 1.6, 1.7))
 
 def end_card(t):
@@ -256,13 +264,84 @@ SHOTS = [
  ("f_03", 6.5, f_03, [(0.95, "sfx/foot_plant.wav", .4), (1.3, "sfx/whoosh.wav", .45), (2.0, "sfx/palm_slap.wav", .6), (2.3, "fin/vo/f_03.wav", 1.0), (3.4, "sfx/grab.wav", .4)]),
  ("f_04", 5.5, f_04, [(0.4, "sfx/crack_sharp.wav", .4), (1.0, "sfx/heartbeat.wav", .7), (3.15, "sfx/whoosh.wav", .5), (3.75, "sfx/foot_plant.wav", .5),
                       (4.2, "sfx/clap.wav", .35), (4.6, "sfx/oink.wav", .6)]),
- ("f_05", 5.0, f_05, [(0.0, "sfx/string_hold.wav", .45), (0.6, "fin/vo/f_05.wav", 1.0), (2.0, "sfx/crack_sharp.wav", .2)]),
+ ("f_05", 6.5, f_05, [(0.0, "sfx/string_hold.wav", .45), (0.6, "fin/vo/f_05.wav", 1.0), (2.0, "sfx/crack_sharp.wav", .2)]),
  ("f_06", 5.3, f_06, [(0.0, "sfx/string_hold.wav", .3)] + [(t0 + 0.45, f"sfx/{n}.wav", .5) for (w, t0), n in zip(STACK, ["note_c4", "note_g4", "note_c5", "note_e5", "note_g5"])]
           + [(4.85, "sfx/chime_up.wav", .35)]),
  ("f_07", 4.5, f_07, [(0.25, "sfx/orch_hit.wav", .75), (0.3, "sfx/whoosh.wav", .6)]),
  ("f_08", 4.5, f_08, [(0.5, "sfx/palm_slap.wav", .8), (0.55, "sfx/bass_hit.wav", .5), (0.9, "sfx/crystal_sweep.wav", .7)]),
  ("f_09", 6.0, f_09, [(0.1, "sfx/clicks_cascade.wav", .55), (3.0, "sfx/snow_thud.wav", .5), (3.3, "sfx/snow_thud.wav", .4), (3.6, "sfx/distant_thud.wav", .6)]),
- ("f_10", 8.5, f_10, [(1.6, "sfx/oink_proud.wav", .7), (2.4, "fin/vo/f_10.wav", 1.0)]),
+ ("f_10", 10.0, f_10, [(1.6, "sfx/oink_proud.wav", .7), (2.4, "fin/vo/f_10.wav", 1.0)]),
  ("f_11", 3.0, f_11, [(0.5, "sfx/clap.wav", .2), (1.55, "sfx/record_scratch.wav", .7)]),
- ("f_end", 4.0, end_card, []),
+ ("f_end", 5.0, end_card, []),
+]
+
+# ================================================================ additions
+card6 = chapter_card(None, "THE LAST BLOCK", "yellow")
+
+def xf_climb2(t):
+    """Red and Blue wall-run the pillars; Yellow hops the note blocks with the pig."""
+    ov = platform(-64, 1344, top=GROUND + 64) + pillars()
+    for i, (x, y) in enumerate(NOTES):
+        hit = 1.0 + i*0.42
+        ov += note_block(x, y, NOTE_COLS[i % 7], math.exp(-(t-hit)*3) if t > hit else 0)
+    for who, t0 in (("red", 0.3), ("blue", 1.0)):
+        pose, x, y, g, fl = zigzag(t, t0)
+        ov += actor(pose, x, y, who, ground=g, flip=fl)
+    tt = 0.6; prev = (620, GROUND + 64); pp = None
+    for i, (x, y) in enumerate(NOTES):
+        tgt = (x + 32, y)
+        j = M.jump(t, tt, prev[0], tgt[0], prev[1], tgt[1], air=0.30, height=50, wind=0.06, settle=0.06)
+        if j: pp = (j[0], j[1], j[2]); break
+        tt += 0.42; prev = tgt
+    if pp is None: pp = (M.idle("side", t), prev[0], prev[1]) if t >= tt else ("side", 620, GROUND + 64)
+    ov += actor(pp[0], pp[1], pp[2], "yellow", ground=pp[2]) + carried_pig(pp[0], pp[1], pp[2], SC, 0.5)
+    cam = 90*ease(seg(t, 1.0, 5.5))
+    return compose("c1_gaps", ov, zoom=1.12, cx=640, cy=470 - cam)
+
+def xf_slowmo(t):
+    u = seg(t, 0, 6)
+    CAM.update(zoom=lerp(1.8, 1.4, u), cx=lerp(470, 900, ease(u)), cy=lerp(430, 260, ease(u)))
+    try: return f_07(0.3 + t*0.45)
+    finally: CAM.clear()
+
+def xf_rebuild(t):
+    ov = ""
+    spots = [(60 + c*80, 110 + r*85) for r in range(5) for c in range(15) if (c + 2*r) % 6 != 5]
+    for k, (x, y) in enumerate(spots):
+        tk = 0.3 + math.hypot(x - 640, y - 300)/700*4.0
+        u = seg(t, tk, tk + 0.3)
+        if u > 0:
+            s = 48*(0.3 + 0.7*ease(u))*(1 + 0.15*math.sin(math.pi*u)*(u < 1))
+            ov += block(x - s/2, y - s/2, ["grass", "oak", "stone", "grass"][k % 4], size=s, alpha=ease(u))
+    ov += golden(640, 300, 1.3, 1.0 + 0.3*math.sin(t*3))
+    for k in range(10):
+        a = k*math.pi/5 + t*0.4; r1 = 60 + 300*seg(t, 0, 3)
+        ov += f'<line x1="{640 + 50*math.cos(a):.1f}" y1="{300 + 50*math.sin(a):.1f}" x2="{640 + r1*math.cos(a):.1f}" y2="{300 + r1*math.sin(a):.1f}" stroke="#FFF1B0" stroke-width="6" opacity="{0.35*(1 - seg(t, 4, 8)):.2f}" stroke-linecap="round"/>'
+    return compose("c1_start", ov, zoom=1.0 + 0.08*seg(t, 0, 8), cx=640, cy=330, flash=1 - seg(t, 0, 0.6))
+
+CREDITS = [("PARKOUR: THE LAST BLOCK", 44, None), ("", 20, None), ("STARRING", 24, None),
+           ("RED", 34, "red"), ("GREEN", 34, "green"), ("YELLOW", 34, "yellow"), ("BLUE", 34, "blue"),
+           ("ORANGE", 34, "orange"), ("PURPLE", 34, "purple"), ("AND THE PIG", 34, "pig"), ("", 20, None),
+           ("NARRATED BY", 24, None), ("Voice A (warm, calm)", 30, None), ("", 20, None),
+           ("BACKGROUNDS", 24, None), ("Nano Banana 2.1 + hand-drawn code", 28, None), ("", 20, None),
+           ("No pigs were harmed.", 26, None), ("Several walls were.", 26, None), ("", 20, None), ("THE END", 52, None)]
+def credits(t):
+    ov = ""; y0 = H + 40 - 62*t; y = y0
+    for text, size, who in CREDITS:
+        if -80 < y < H + 80:
+            ov += svg_text(W/2 + (40 if who else 0), y, text, size, "#FFD65A" if size >= 34 else "#BFBFBF", weight="bold" if size >= 30 else "normal")
+            if who == "pig": ov += pig(W/2 - 150, y + 6, t, 0.55)
+            elif who: ov += actor(M.idle("side", t, seed=len(text)), W/2 - 130, y + 8, who, scale=0.25)
+        y += size + 26
+    last = y0 + sum(s + 26 for _, s, _ in CREDITS[:-1])
+    if last < H/2: ov = ov.replace(f'y="{last:.1f}"', f'y="{H/2:.1f}"')
+    return compose(None, ov, black=True, fade=1 - seg(t, 21.0, 22.0))
+
+SHOTS += [
+ ("card6", 5.0, card6, [(0.3, "sfx/footsteps.wav", .2)]),
+ ("xf_climb2", 6.0, xf_climb2, [(0.56 + k*0.38, "sfx/foot_plant.wav", .35) for k in range(6)] + [(1.26 + k*0.38, "sfx/foot_plant.wav", .3) for k in range(6)]
+          + [(0.96 + i*0.42, f"sfx/{n}.wav", .3) for i, n in enumerate(["note_g5", "note_e5", "note_c5", "note_g4", "note_c5", "note_e5", "note_g5", "note_c5"])]),
+ ("xf_slowmo", 6.0, xf_slowmo, [(0.0, "sfx/wind.wav", .35), (0.0, "sfx/string_hold.wav", .3)]),
+ ("xf_rebuild", 8.0, xf_rebuild, [(0.2, "sfx/clicks_cascade.wav", .45), (3.5, "sfx/clicks_cascade.wav", .35), (0.0, "sfx/crystal_sweep.wav", .35)]),
+ ("credits", 22.0, credits, [(0.0, "sfx/note_c4.wav", .3), (0.5, "sfx/note_e5.wav", .25), (1.0, "sfx/note_g5.wav", .25), (20.6, "sfx/oink_proud.wav", .5)]),
 ]

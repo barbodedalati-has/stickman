@@ -265,8 +265,91 @@ SHOTS = [
                         (6.1, "sfx/creak.wav", .55), (6.35, "sfx/hollow_drop.wav", .6), (6.5, "sfx/fall_whistle.wav", .45),
                         (8.2, "sfx/distant_thud.wav", .7)]),
  ("c2_05", 6.0, c2_05, [(1.15, "sfx/wobble.wav", .25), (2.0, "sfx/whoosh.wav", .25), (2.5, "sfx/footsteps.wav", .2)]),
- ("c2_06", 7.5, c2_06, [(0.0, "sfx/footsteps.wav", .25), (1.6, "ch2/vo/c2_06.wav", 1.0)]
+ ("c2_06", 9.0, c2_06, [(0.0, "sfx/footsteps.wav", .25), (1.6, "ch2/vo/c2_06.wav", 1.0)]
           + [(1.2 + i*0.6, f"sfx/{n}.wav", .4) for i, n in enumerate(["note_c4", "note_g4", "note_a4", "note_c5", "note_e5", "note_g5", "note_c5"])]
           + [(3.6, "sfx/footsteps.wav", .2)]),
  ("c2_07", 4.0, c2_07, [(0.6, "sfx/clunk.wav", .7), (1.6, "sfx/clunk.wav", .7), (2.6, "sfx/clunk.wav", .75)]),
+]
+
+# ================================================================ additions
+card2 = chapter_card(2, "THE WOODEN WALLS", "orange")
+
+def x2_green(t):
+    """Green nails the wall run on the first try, right behind Orange."""
+    ov = walls_a()
+    for i, (who, x) in enumerate([("blue", 110), ("purple", 190), ("red", 270), ("yellow", 30)]):
+        pose = M.idle("side", t, seed=i*0.41)
+        if who == "blue": pose = lerp_pose(pose, "recoil", 0.3*ease(seg(t, 1.4, 2.0)))
+        ov += actor(pose, x, GROUND, who, ground=GROUND)
+        if who == "yellow": ov += shoulder_pig(pose, x, GROUND, SC)
+    op = lerp_pose(M.idle("side", t, seed=1.1), "peer", 0.35*math.sin(math.pi*seg(t, 3.0, 3.8)))   # a small approving nod
+    ov += actor(op, 900, W3T, "orange", ground=W3T, flip=True)
+    pose, x, y, gr = orange_wallrun(t, t0=0.5)
+    if x == 900 and y == W3T: x = 990
+    ov += M.speed_lines(x, y, 1, 0.5 if 0.95 < t < 2.3 else 0, t=t) + actor(pose, x, y, "green", ground=gr)
+    return compose("c1_gaps", ov, zoom=1.06, cx=640, cy=380)
+
+def x2_purple(t):
+    """Purple simply floats up the walls."""
+    ov = walls_a()
+    for i, (who, x) in enumerate([("blue", 110), ("red", 270), ("yellow", 30)]):
+        pose = M.idle("side", t, seed=i*0.41)
+        if who in ("blue", "red"): pose = lerp_pose(pose, "recoil", 0.5*ease(seg(t, 1.5, 2.2)))   # jaws drop
+        ov += actor(pose, x, GROUND, who, ground=GROUND)
+        if who == "yellow": ov += shoulder_pig(pose, x, GROUND, SC)
+    for who, x in (("orange", 900), ("green", 990)):
+        ov += actor(M.idle("side", t, seed=x/300), x, W3T, who, ground=W3T, flip=True)
+    u = ease(seg(t, 0.6, 4.6))
+    x = lerp(400, 1080, u); y = lerp(GROUND, W3T, ease(seg(t, 0.6, 3.6))) - 60*math.sin(math.pi*u) + 6*math.sin(t*2.4)
+    land = seg(t, 4.6, 5.0)
+    pose = lerp_pose("glide", "side", land) if land > 0 else "glide"
+    ov += actor(pose, x, y if land == 0 else W3T, "purple", ground=W3T if x > 848 else (GROUND if x < 560 else None))
+    return compose("c1_gaps", ov, zoom=1.06, cx=680, cy=360)
+
+def x2_hole(t):
+    """Inside the wall: Yellow and Red in a sawdust pile, the pig on Red's head. Then out through a side door."""
+    ov = f'<rect x="0" y="0" width="{W}" height="{H}" fill="#24170C"/>'
+    for x in range(0, W, 80):
+        ov += f'<rect x="{x}" y="0" width="76" height="{H}" fill="#3A2614"/><line x1="{x+38}" y1="0" x2="{x+38}" y2="{H}" stroke="#2C1C0E" stroke-width="2"/>'
+    ov += f'<rect x="0" y="0" width="{W}" height="{H}" fill="#000" opacity="0.35"/>'
+    door = ease(seg(t, 4.6, 5.2))
+    ov += f'<rect x="1040" y="{GROUND-180}" width="110" height="180" fill="#FFE7A8" opacity="{0.15 + 0.85*door:.2f}"/>'
+    ov += f'<polygon points="1040,{GROUND} 1150,{GROUND} {1150 - 600*door:.0f},{H} {1040 - 700*door:.0f},{H}" fill="#FFE7A8" opacity="{0.25*door:.2f}"/>'
+    ov += f'<ellipse cx="560" cy="{GROUND+20}" rx="260" ry="46" fill="#C9A06A"/><rect x="0" y="{GROUND+20}" width="{W}" height="{H}" fill="#6B4A2A"/>'
+    for k in range(10):   # sawdust still drifting down
+        ph = (t*0.35 + k/10) % 1
+        ov += f'<rect x="{430 + k*27:.1f}" y="{-20 + (GROUND+20)*ph:.1f}" width="3" height="3" fill="#E3C08B" opacity="0.7"/>'
+    if t < 2.0:
+        ov += lying(520, GROUND + 6, "red", tilt=2) + lying(640, GROUND + 6, "yellow", face_up=False)
+        ov += pig(470, GROUND - 6, t, 0.6, rot=-20)
+    else:
+        u = ease(seg(t, 2.0, 2.8)); w = seg(t, 5.2, 7.6)
+        for who, x0, sd in (("red", 520, 0.2), ("yellow", 640, 0.9)):
+            if t < 5.2: pose = lerp_pose("sit", M.idle("side", t, seed=sd), ease(seg(t, 3.2, 3.8))) if u >= 1 else "sit"
+            else: pose = M.walk_at((t - 5.2)*120, SC)
+            x = x0 + (t - 5.2)*120 if t >= 5.2 else x0
+            ov += actor(pose, x, GROUND + 6, who, ground=GROUND + 6, rot=8*math.sin(t*10)*(who == "yellow")*(2.8 < t < 4.0))
+            if who == "yellow" and t > 3.6: ov += shoulder_pig(pose, x, GROUND + 6, SC)
+        if t < 3.6:
+            a = arc(t, 2.0, 2.5, (470, GROUND - 6), (580, GROUND + 6), 40)
+            ov += pig(a[0], a[1], t, 0.6) if a else pig(580, GROUND + 6, t, 0.6)
+    return compose(None, ov, black=True, fade=seg(t, 0, 0.5)*(1 - seg(t, 7.4, 8.0)))
+
+def x2_walk(t):
+    ov = platform(-64, 1344)
+    for i, (who, gap) in enumerate([("orange", 0), ("green", 90), ("purple", 180), ("red", 290), ("yellow", 380), ("blue", 560)]):
+        sp = 120 if who != "blue" else 105
+        pose, x = walker(t, 0, 1180 - gap - 1100, 2000, sp, seed=i)
+        if who == "blue" and 2.5 < t < 4.0: pose = lerp_pose(pose, M.idle("side", t), 0.0)
+        ov += actor(pose, x, GROUND, who, ground=GROUND, flip=(who == "blue" and 2.5 < t < 3.6))
+        if who == "yellow": ov += shoulder_pig(pose, x, GROUND, SC)
+    return compose("c1_skim", ov, zoom=1.0 + 0.05*seg(t, 0, 7), cx=640, cy=400)
+
+SHOTS += [
+ ("card2", 5.0, card2, [(0.3, "sfx/footsteps.wav", .2)]),
+ ("x2_green", 6.0, x2_green, [(0.5, "sfx/footsteps.wav", .3), (1.23, "sfx/foot_plant.wav", .5), (1.75, "sfx/wall_triple.wav", .5), (2.9, "sfx/foot_plant.wav", .4)]),
+ ("x2_purple", 6.0, x2_purple, [(0.6, "sfx/whoosh.wav", .3), (2.0, "sfx/wind.wav", .25), (4.7, "sfx/foot_plant.wav", .3)]),
+ ("x2_hole", 8.0, x2_hole, [(0.0, "sfx/distant_thud.wav", .5), (0.3, "sfx/stone_scrape.wav", .2), (2.0, "sfx/oink_small.wav", .5), (2.9, "sfx/stone_scrape.wav", .25),
+                            (4.6, "sfx/creak.wav", .45), (5.2, "sfx/footsteps.wav", .25)]),
+ ("x2_walk", 7.0, x2_walk, [(0.0, "sfx/wind.wav", .3), (0.0, "sfx/footsteps.wav", .2), (2.0, "sfx/footsteps.wav", .2), (4.0, "sfx/footsteps.wav", .2)]),
 ]

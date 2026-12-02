@@ -228,5 +228,57 @@ SHOTS = [
  ("c3_05", 3.5, c3_05, [(0.0, "sfx/note_bass.wav", .4), (0.48, "sfx/note_c5.wav", .3), (0.98, "sfx/honk.wav", .7), (1.15, "sfx/clunk.wav", .4)]),
  ("c3_06", 6.5, c3_06, [(0.55, "sfx/cascade_down.wav", .5), (0.55, "sfx/footsteps.wav", .35), (1.6, "sfx/footsteps.wav", .35),
                         (2.7, "sfx/whoosh.wav", .4), (3.05, "sfx/grab.wav", .5), (3.5, "sfx/grab.wav", .45), (4.0, "sfx/low_note.wav", .55)]),
- ("c3_07", 5.5, c3_07, [(2.6, "sfx/sizzle.wav", .6), (3.6, "ch3/vo/c3_07.wav", 1.0)]),
+ ("c3_07", 7.0, c3_07, [(2.6, "sfx/sizzle.wav", .6), (3.6, "ch3/vo/c3_07.wav", 1.0)]),
+]
+
+# ================================================================ additions
+card3 = chapter_card(3, "THE NOTE BLOCK BRIDGE", "purple")
+
+def x3_test(t):
+    """Blue tests the first note block with one toe... ting... and hops right back."""
+    ov = edge_platform() + bridge(t, glow_at=lambda i, tt: math.exp(-(tt - 2.05)*4) if (i == 0 and tt > 2.05) else 0)
+    for i, (who, x) in enumerate([("red", 60), ("orange", 120), ("purple", 200), ("yellow", 260), ("green", 300)]):
+        pose = M.idle("side", t, seed=i*0.5)
+        if who == "green": pose = lerp_pose(pose, "shrug", 0.6*ease(seg(t, 3.6, 4.2)))
+        ov += actor(pose, x, GROUND, who, ground=GROUND, rot=(-8*math.sin(math.pi*seg(t, 3.6, 4.6)) if who == "green" else 0))
+        if who == "yellow": ov += shoulder_pig(pose, x, GROUND, SC)
+    if t < 1.6: bp = (lerp_pose(M.idle("side", t, seed=1.3), "peer", ease(seg(t, 0.5, 1.2))), 350, GROUND)
+    elif t < 2.05:
+        a = arc(t, 1.6, 2.05, (350, GROUND), (410, GROUND), 22); bp = (lerp_pose("peer", "land", a[2]), a[0], a[1])
+    elif t < 2.25: bp = ("freeze", 410, GROUND)
+    elif t < 2.65:
+        a = arc(t, 2.25, 2.65, (410, GROUND), (340, GROUND), 40); bp = ("recoil", a[0], a[1])
+    else: bp = (lerp_pose("recoil", M.idle("side", t, seed=1.3), ease(seg(t, 2.65, 3.2))), 340, GROUND)
+    ov += actor(bp[0], bp[1], bp[2], "blue", ground=GROUND)
+    return compose("c1_void", ov, zoom=1.25, cx=360, cy=440, fade=seg(t, 0, 0.4))
+
+def x3_march2(t):
+    CAM.update(zoom=1.45, cx=march_x(t, 120) + 20, cy=470)
+    try: return c3_04(t)
+    finally: CAM.clear()
+
+def x3_frozen(t):
+    """Very slowly, every head turns to the pig."""
+    u = ease(seg(t, 0.0, 4.5))
+    CAM.update(zoom=lerp(2.2, 1.15, u), cx=lerp(march_x(4.0, 140) - 80, 560, u), cy=lerp(520, 440, u))
+    try: return c3_05(1.4 + t*0.35)
+    finally: CAM.clear()
+
+def x3_breathe(t):
+    ov = edge_platform() + platform(384, 1344)
+    for i, (who, x) in enumerate([("blue", 380), ("yellow", 470), ("green", 560), ("red", 650), ("orange", 740), ("purple", 830)]):
+        if t < 4.2:
+            pose = lerp_pose(M.idle("side", t, seed=i, amount=2.5), "land", 0.6) if who != "blue" else M.idle("sit", t, amount=2.5)
+            ov += actor(pose, x, GROUND, who, ground=GROUND)
+        else:
+            pose, xx = walker(t, 4.2 + i*0.1, x, 2000, 110, seed=i); ov += actor(pose, xx, GROUND, who, ground=GROUND)
+        if who == "yellow": ov += shoulder_pig("side", x if t < 4.2 else walker(t, 4.2 + 0.1, x, 2000, 110)[1], GROUND, SC)
+    return compose("c1_void", ov, zoom=1.05, cx=640, cy=420, tint=("#FF7A2A", 0.35*seg(t, 3.0, 7.0)))
+
+SHOTS += [
+ ("card3", 5.0, card3, [(0.3, "sfx/footsteps.wav", .2)]),
+ ("x3_test", 6.0, x3_test, [(2.05, "sfx/tiny_note.wav", .5), (2.3, "sfx/whoosh.wav", .25), (3.8, "sfx/wobble.wav", .2)]),
+ ("x3_march2", 6.0, x3_march2, march_cues(6.0)),
+ ("x3_frozen", 5.0, x3_frozen, [(0.6, "sfx/oink_small.wav", .4)]),
+ ("x3_breathe", 7.5, x3_breathe, [(0.0, "sfx/wind.wav", .25), (4.3, "sfx/footsteps.wav", .25)]),
 ]

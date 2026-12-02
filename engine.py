@@ -161,7 +161,10 @@ def bg(name):
         l = (im.width-OW)//2; tp = (im.height-OH)//2; _bg_cache[name] = im.crop((l, tp, l+OW, tp+OH))
     return _bg_cache[name]
 
+CAM = {}   # optional camera override for coverage/replay shots: zoom, cx, cy
 def compose(bgname, overlay_svg, zoom=1.0, cx=W/2, cy=H/2, fade=1.0, black=False, flash=0.0, tint=None):
+    if CAM:
+        zoom = CAM.get("zoom", zoom); cx = CAM.get("cx", cx); cy = CAM.get("cy", cy); fade = CAM.get("fade", fade)
     base = Image.new("RGB", (OW, OH), (0, 0, 0)) if black else bg(bgname).copy()
     if zoom != 1.0:
         w, h = W/zoom, H/zoom; l = clamp(cx-w/2, 0, W-w); t = clamp(cy-h/2, 0, H-h)
@@ -264,3 +267,23 @@ def shoulder_pig(pose, x, y, s, scale=0.55, flip=False):
     sx, sy = pose[3]
     if flip: sx = -sx
     return draw_pig(x + sx*s - (20*scale if not flip else -20*scale), y + sy*s + 4, scale, -1 if flip else 1)
+
+
+def svg_text(x, y, text, size, color="#FFD65A", anchor="middle", opacity=1.0, weight="bold"):
+    text = text.replace("&", "&amp;")
+    return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="DejaVu Sans" font-weight="{weight}" font-size="{size}" '
+            f'fill="{color}" text-anchor="{anchor}" opacity="{opacity:.2f}">{text}</text>')
+
+def chapter_card(number, title, who="red"):
+    """Animated chapter title card: a cast member runs across under the title."""
+    def fn(t):
+        a = ease(seg(t, 0.2, 0.9))*(1 - seg(t, 4.3, 4.9))
+        ov = svg_text(W/2, H/2 - 50, f"CHAPTER {number}" if number else "FINALE", 30, "#BFBFBF", opacity=a, weight="normal")
+        ov += svg_text(W/2, H/2 + 20, title, 64, opacity=a)
+        ov += f'<line x1="{W/2 - 260*a:.1f}" y1="{H/2 + 52}" x2="{W/2 + 260*a:.1f}" y2="{H/2 + 52}" stroke="#FFD65A" stroke-width="3" opacity="{a:.2f}"/>'
+        x = -80 + 300*t
+        ov += f'<line x1="0" y1="{H - 120}" x2="{W}" y2="{H - 120}" stroke="#2a2a30" stroke-width="2"/>'
+        ov += actor(M.run_at(x + 80, 0.5), x, H - 120, who, scale=0.5)
+        if who == "yellow": ov += shoulder_pig(M.run_at(x + 80, 0.5), x, H - 120, 0.5, 0.35)
+        return compose(None, ov, black=True)
+    return fn
