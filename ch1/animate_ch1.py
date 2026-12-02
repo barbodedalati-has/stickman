@@ -12,7 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from stickman import draw_stickman, draw_pig, lerp_pose, POSES
 
-W, H, FPS, SR = 1280, 720, 24, 48000
+W, H, FPS, SR = 1280, 720, 30, 48000   # W,H = layout (world) units
+OS = 1.5; OW, OH = int(W*OS), int(H*OS)  # output: 1920x1080
 CH = os.path.join(ROOT, "ch1"); OUT = os.path.join(CH, "out"); os.makedirs(OUT, exist_ok=True)
 GROUND = 560; BS = 64; SC = 0.85
 
@@ -78,24 +79,28 @@ def bg(name):
         if os.path.exists(p):
             im = Image.open(p).convert("RGB")
             # cover-fit to 1280x720
-            r = max(W/im.width, H/im.height); im = im.resize((math.ceil(im.width*r), math.ceil(im.height*r)), Image.LANCZOS)
-            l = (im.width-W)//2; tp = (im.height-H)//2; im = im.crop((l, tp, l+W, tp+H))
+            r = max(OW/im.width, OH/im.height); im = im.resize((math.ceil(im.width*r), math.ceil(im.height*r)), Image.LANCZOS)
+            l = (im.width-OW)//2; tp = (im.height-OH)//2; im = im.crop((l, tp, l+OW, tp+OH))
         else:  # placeholder only used when no Nano Banana frame exists
-            im = Image.new("RGB", (W, H), (120, 170, 220))
+            im = Image.new("RGB", (OW, OH), (120, 170, 220))
         _bg_cache[name] = im
     return _bg_cache[name]
 
 def compose(bgname, overlay_svg, zoom=1.0, cx=W/2, cy=H/2, fade=1.0, black=False):
-    base = Image.new("RGB", (W, H), (0, 0, 0)) if black else bg(bgname).copy()
-    if overlay_svg:
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">{overlay_svg}</svg>'
+    base = Image.new("RGB", (OW, OH), (0, 0, 0)) if black else bg(bgname).copy()
+    if zoom != 1.0:  # camera: crop the background first...
+        w, h = W/zoom, H/zoom; l = clamp(cx-w/2, 0, W-w); t = clamp(cy-h/2, 0, H-h)
+        base = base.crop((round(l*OS), round(t*OS), round((l+w)*OS), round((t+h)*OS))).resize((OW, OH), Image.LANCZOS)
+    else:
+        l, t = 0.0, 0.0
+    if overlay_svg:  # ...then draw the vector layer straight at output size, so it stays razor sharp
+        k = OS*zoom
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{OW}" height="{OH}">'
+               f'<g transform="scale({k:.5f}) translate({-l:.3f},{-t:.3f})">{overlay_svg}</g></svg>')
         ov = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).convert("RGBA")
         base.paste(ov, (0, 0), ov)
-    if zoom != 1.0:
-        w, h = W/zoom, H/zoom; l = clamp(cx-w/2, 0, W-w); t = clamp(cy-h/2, 0, H-h)
-        base = base.crop((round(l), round(t), round(l+w), round(t+h))).resize((W, H), Image.LANCZOS)
     if fade < 1.0:
-        base = Image.blend(Image.new("RGB", (W, H)), base, clamp(fade))
+        base = Image.blend(Image.new("RGB", (OW, OH)), base, clamp(fade))
     return base
 
 # ---------------------------------------------------------------- shots
@@ -107,12 +112,12 @@ def h1(t):
         return compose(None, "", black=True)
     if t >= 8.2:  # title card
         u = seg(t, 8.2, 8.6)
-        im = Image.new("RGB", (W, H), (8, 8, 10)); d = ImageDraw.Draw(im)
-        f1 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 78)
-        f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40)
+        im = Image.new("RGB", (OW, OH), (8, 8, 10)); d = ImageDraw.Draw(im)
+        f1 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(78*OS))
+        f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(40*OS))
         c = tuple(int(v*u) for v in (255, 214, 90))
-        d.text((W/2, H/2-40), "PARKOUR:", font=f2, fill=c, anchor="mm")
-        d.text((W/2, H/2+30), "THE LAST BLOCK", font=f1, fill=c, anchor="mm")
+        d.text((OW/2, OH/2-40*OS), "PARKOUR:", font=f2, fill=c, anchor="mm")
+        d.text((OW/2, OH/2+30*OS), "THE LAST BLOCK", font=f1, fill=c, anchor="mm")
         return im
     tt = t-0.8
     ov = crack_path(jag(470, 250, 745, 480, n=9, amp=22, seed=3), ease(seg(tt, 0.1, 1.4)))
@@ -251,13 +256,13 @@ def render(shot):
     for t0, f, g in cues:
         a = load48(f)*g; i = int(t0*SR); j = min(len(mix), i+len(a)); mix[i:j] += a[:j-i]
     mix = np.clip(mix, -0.98, 0.98); sf.write(wav, mix, SR)
-    p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", vid], stdin=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}",
+                          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "15", "-preset", "slow", "-tune", "animation", vid], stdin=subprocess.PIPE)
     for k in range(n):
         p.stdin.write(fn(k/FPS).tobytes())
     p.stdin.close(); p.wait()
     out = os.path.join(OUT, f"{name}.mp4")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", vid, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", vid, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
                     "-shortest", out], check=True)
     os.remove(vid); os.remove(wav)
     fn(0.0 if name != "h1" else 2.0).save(os.path.join(OUT, f"{name}_first.png"))
