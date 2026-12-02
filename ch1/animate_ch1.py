@@ -39,8 +39,15 @@ def platform(x0, x1, top=GROUND, depth=3, kind="grass"):
     return "".join(g)
 
 def run_pose(t, rate=6.0):
+    """Grounded run cycle: one foot always planted on the block top."""
     ph = (t*rate) % 2.0; u = ph if ph < 1 else 2-ph
-    return lerp_pose("run", "run_b", ease(u))
+    return lerp_pose("stride", "stride_b", ease(u))
+
+def hop(t, t0, x0, x1, dur, height=70, y=GROUND):
+    """Jump arc from x0 to x1 (both on block tops at height y). Returns (x, y, pose) or None."""
+    if not (t0 <= t < t0 + dur): return None
+    u = (t - t0)/dur
+    return x0 + (x1-x0)*u, y - height*4*u*(1-u), "leap"
 
 def walk_pose(t, rate=4.0):
     return lerp_pose("walk", "side", ease(abs(math.sin(math.pi*t*rate/2))))
@@ -128,13 +135,15 @@ def c1_01(t):
             ov += block(x+(BS-s)/2, y+(BS-s)/2, "grass", s, alpha=ease(u))
     return compose("c1_start", ov, zoom=1.0+0.05*seg(t, 0, 11.5), cx=700, cy=400, fade=seg(t, 0, 0.3))
 
+STEPS2 = [896, 1024, 1152]  # single stepping blocks right of the start platform (left x)
 def c1_02(t):
     ov = platform(0, 768)
+    for x in STEPS2:
+        ov += "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone") for k in range(3))
     for who in ("red", "orange", "purple"):
         ov += draw_stickman("side", CAST_X[who], GROUND, SC, who=who)
     # Green sprints off immediately
-    gx = CAST_X["green"] + 330*max(0, t-0.2)
-    ov += draw_stickman(run_pose(t) if t > 0.2 else "side", gx, GROUND, SC, who="green")
+    ov += draw_stickman(*green_path(t), SC, who="green")
     # Yellow scoops up the pig
     yx = CAST_X["yellow"]; u1 = ease(seg(t, 1.0, 1.5)); u2 = ease(seg(t, 1.6, 2.1))
     pose = lerp_pose("side", "crouch", u1) if u2 == 0 else lerp_pose("crouch", "carry", u2)
@@ -146,6 +155,21 @@ def c1_02(t):
     ov += draw_stickman(lerp_pose("peer", "recoil", u3), bx, GROUND, SC, who="blue")
     return compose("c1_start", ov, zoom=1.05, cx=640, cy=400)
 
+def green_path(t):
+    """Green: sprint along the platform, then hop block to block (always lands on a block top)."""
+    run_end = 0.2 + (740 - CAST_X["green"])/330
+    if t < 0.2: return "side", CAST_X["green"], GROUND
+    if t < run_end: return run_pose(t), CAST_X["green"] + 330*(t-0.2), GROUND
+    pads = [740] + [x + BS/2 for x in STEPS2] + [1400]
+    tt = run_end
+    for a, b in zip(pads, pads[1:]):
+        h = hop(t, tt, a, b, 0.42)
+        if h: return h[2], h[0], h[1]
+        tt += 0.42
+        if t < tt + 0.08: return "land", b, GROUND   # brief touch-down on the block
+        tt += 0.08
+    return "side", 1500, GROUND
+
 def c1_03(t):
     # one-block gaps; the third block is a pillar Red smacks into
     ov = platform(0, 256)
@@ -154,7 +178,7 @@ def c1_03(t):
     ov += "".join(block(576, GROUND - 2*BS + k*BS, "grass" if k == 0 else "stone") for k in range(5))
     ov += platform(704, 1280)
     if t < 0.6:
-        x, y, pose = 40 + 340*t, GROUND, run_pose(t, 7)
+        x, y, pose = 40 + 340*t, GROUND, run_pose(t, 7)  # grounded stride on the start blocks
     elif t < 1.5:  # big leap, overshooting the single blocks
         u = (t-0.6)/0.9; x = 244 + (548-244)*u; y = GROUND - 170*math.sin(math.pi*u*0.9) + 40*u*u
         pose = "leap"
@@ -168,8 +192,14 @@ def c1_03(t):
 def c1_04(t):
     ov = "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone")
                  for x in range(-64, 1344, 2*BS) for k in range(3))
-    # Orange skims the tops, barely touching down
-    ox = -60 + 290*t; ov += draw_stickman(run_pose(t, 9), ox, GROUND - 6 - 4*abs(math.sin(t*14)), SC, who="orange")
+    # Orange hops block to block, touching down for a split second on each block top
+    tops = [-64 + BS/2 + 2*BS*i for i in range(12)]; hopd, touch = 0.38, 0.07; tt = 0.0; drawn = False
+    for a, b in zip(tops, tops[1:]):
+        h = hop(t, tt, a, b, hopd, height=60)
+        if h: ov += draw_stickman(h[2], h[0], h[1], SC, who="orange"); drawn = True; break
+        tt += hopd
+        if t < tt + touch: ov += draw_stickman("land", b, GROUND, SC, who="orange"); drawn = True; break
+        tt += touch
     # Purple drifts across in a floating glide
     gx = -160 + 230*max(0, t-0.4); gy = GROUND - 90 + 10*math.sin(t*2.2)
     ov += draw_stickman("glide", gx, gy, SC, who="purple")
@@ -177,10 +207,11 @@ def c1_04(t):
 
 def c1_05(t):
     ov = platform(0, 384)
-    for who, x in (("red", 70), ("green", 140), ("yellow", 210), ("blue", 270), ("orange", 330)):
+    for who, x in (("red", 70), ("green", 140), ("blue", 270), ("orange", 330)):
         ov += draw_stickman("side", x, GROUND, SC*0.95, who=who)
+    ov += draw_stickman("carry", 205, GROUND, SC*0.95, who="yellow")
     ov += draw_stickman("peer", 362, GROUND, SC*0.95, who="purple")
-    ov += draw_pig(232, GROUND - 120, 0.8)
+    ov += draw_pig(206, GROUND - 104, 0.8)
     # staircase rising out of the void, step by step...
     for i in range(9):
         tx, ty = 470 + i*BS*1.2, GROUND - i*34

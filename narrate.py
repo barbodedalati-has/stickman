@@ -20,10 +20,17 @@ def _models():
             urllib.request.urlretrieve(BASE + f, p)
     return [os.path.join(DIR, f) for f in FILES]
 
+# Words the voice misreads -> (wrong phonemes, right phonemes). Applied automatically.
+FIXES = {"read the": ("ɹˈiːd ðɪ", "ɹˈɛd ðɪ")}  # past tense "read" (sounds like "red"), not "reed"
+
 def narrate(text, out_path):
     import soundfile as sf
     from kokoro_onnx import Kokoro
-    audio, sr = Kokoro(*_models()).create(text, voice=VOICE, speed=SPEED, lang=LANG)
+    k = Kokoro(*_models())
+    ph = k.tokenizer.phonemize(text, LANG)
+    for word, (bad, good) in FIXES.items():
+        if word in text.lower(): ph = ph.replace(bad, good)
+    audio, sr = k.create(ph, voice=VOICE, speed=SPEED, lang=LANG, is_phonemes=True)
     if out_path.endswith(".wav"):
         sf.write(out_path, audio, sr)
         return out_path
