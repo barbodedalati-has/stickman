@@ -33,10 +33,8 @@ for k in range(10):                                # sparkles
     if sy > by + bs/2 and abs(sx - bx) < 110: continue   # keep sparkles off Red
     ov += f'<path d="M{sx},{sy-12} L{sx+3},{sy-3} L{sx+12},{sy} L{sx+3},{sy+3} L{sx},{sy+12} L{sx-3},{sy+3} L{sx-12},{sy} L{sx-3},{sy-3} Z" fill="#FFFFFF" opacity="0.9"/>'
 # title
-ov += outlined(690, 240, "PARKOUR:", 64, "#FFFFFF")
-ov += outlined(684, 350, "THE LAST", 96, "#FFD23F", sw=14)
-ov += outlined(680, 478, "BLOCK", 136, "#FFD23F", sw=16)
-ov += f'<rect x="690" y="522" width="500" height="64" rx="32" fill="#E0262B"/>'
-ov += f'<text x="940" y="565" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#FFFFFF" text-anchor="middle">9 MINUTES TO SAVE IT</text>'
+ov += outlined(690, 280, "PARKOUR:", 64, "#FFFFFF")
+ov += outlined(684, 390, "THE LAST", 96, "#FFD23F", sw=14)
+ov += outlined(680, 518, "BLOCK", 136, "#FFD23F", sw=16)
 img = compose("c1_gaps", ov, zoom=1.0)
 img.save("thumbnail.png"); print(img.size)
