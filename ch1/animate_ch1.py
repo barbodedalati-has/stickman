@@ -13,7 +13,7 @@ sys.path.insert(0, ROOT)
 from stickman import draw_stickman, draw_pig, lerp_pose, POSES
 
 W, H, FPS, SR = 1280, 720, 30, 48000   # W,H = layout (world) units
-OS = 1.5; OW, OH = int(W*OS), int(H*OS)  # output: 1920x1080
+OS = 1.0; OW, OH = int(W*OS), int(H*OS)  # output size (1.5 = 1920x1080)
 CH = os.path.join(ROOT, "ch1"); OUT = os.path.join(CH, "out"); os.makedirs(OUT, exist_ok=True)
 GROUND = 560; BS = 64; SC = 0.85
 
