@@ -71,6 +71,152 @@ def silence(d): return np.zeros(int(d*SR))
 LIB = dict(crack_rising=crack_rising, crack_sharp=crack_sharp, bass_hit=bass_hit, tick=tick,
            footsteps=footsteps, thud_slide=thud_slide, whoosh=whoosh, pitter=pitter,
            pop_in=pop_in, rumble_grind=rumble_grind)
+
+# ---------------------------------------------------------------- chapters 2-finale
+def note(f=523.25, d=0.9, bright=1.0):
+    """Note-block tone: plucked marimba-ish bell."""
+    tt = t_(d); e = np.exp(-tt*5.5)
+    x = (np.sin(2*np.pi*f*tt) + 0.45*bright*np.sin(2*np.pi*2*f*tt)*np.exp(-tt*9) + 0.2*np.sin(2*np.pi*3.01*f*tt)*np.exp(-tt*14))*e
+    x[:int(0.004*SR)] *= np.linspace(0, 1, int(0.004*SR))
+    return norm(x, 0.7)
+def foot_plant(f=420):
+    tt = t_(0.18); x = np.sin(2*np.pi*(f*1.5*np.exp(-tt*20)+f)*tt)*np.exp(-tt*28) + lp(rng.standard_normal(len(tt)),0.3)*np.exp(-tt*50)*0.6
+    return norm(x, 0.6)
+def wall_triple(): 
+    out = silence(0.9)
+    for i, f in enumerate((380, 500, 660)):
+        s = foot_plant(f); j = int(i*0.24*SR); out[j:j+len(s)] += s
+    return norm(out, 0.7)
+def squeak_slide(d=1.6):
+    tt = t_(d); f = 1100 - 500*tt/d
+    x = np.sin(2*np.pi*np.cumsum(f)/SR + 4*np.sin(2*np.pi*31*tt))*env(len(tt), 0.05, 0.25)
+    x[-int(0.12*SR):] *= np.linspace(1, 0, int(0.12*SR))
+    return norm(x, 0.45)
+def grab():
+    tt = t_(0.35); x = hp(rng.standard_normal(len(tt)), 0.4)*np.exp(-tt*30)
+    w = whoosh(0.3); out = silence(0.6); out[:len(w)] += w*0.6; out[int(0.18*SR):int(0.18*SR)+len(tt)] += x
+    return norm(out, 0.6)
+def clap():
+    tt = t_(0.12); return norm(hp(rng.standard_normal(len(tt)), 0.5)*np.exp(-tt*60), 0.7)
+def creak(d=0.9):
+    tt = t_(d); f = 180 + 120*np.sin(np.pi*tt/d)
+    x = np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*0.3*(0.6+0.4*np.sin(2*np.pi*13*tt))
+    return norm(lp(x, 0.15)*env(len(tt), 0.1, 0.2), 0.45)
+def hollow_drop():
+    tt = t_(0.6); return norm(np.sin(2*np.pi*(150*np.exp(-tt*6)+70)*tt)*np.exp(-tt*8), 0.7)
+def fall_whistle(d=1.6, f0=1500, f1=300):
+    tt = t_(d); f = f0*(f1/f0)**(tt/d); x = np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.02, 0.5)*(1-0.7*tt/d)
+    return norm(x, 0.4)
+def distant_thud():
+    tt = t_(0.5); return norm(lp(rng.standard_normal(len(tt)), 0.03)*np.exp(-tt*12)*3 + np.sin(2*np.pi*55*tt)*np.exp(-tt*10), 0.35)
+def clunk():
+    tt = t_(0.45); x = np.sin(2*np.pi*95*tt)*np.exp(-tt*14) + lp(rng.standard_normal(len(tt)), 0.06)*np.exp(-tt*30)*2
+    return norm(x, 0.7)
+def buzzer(d=0.5):
+    tt = t_(d); x = np.sign(np.sin(2*np.pi*110*tt)) + 0.5*np.sign(np.sin(2*np.pi*116*tt))
+    return norm(lp(x, 0.2)*env(len(tt), 0.01, 0.08), 0.45)
+def honk(d=0.5):
+    tt = t_(d); f = 233*(1 + 0.06*np.sin(2*np.pi*7*tt))
+    x = np.sign(np.sin(2*np.pi*np.cumsum(f)/SR)) + np.sign(np.sin(2*np.pi*np.cumsum(f*1.414)/SR))
+    return norm(lp(x, 0.25)*env(len(tt), 0.01, 0.1), 0.5)
+def cascade_down(n=10):
+    out = silence(n*0.16 + 1.0); fs = [784, 698, 659, 587, 523, 494, 440, 392, 349, 330, 294, 262]
+    for i in range(n):
+        s = note(fs[i % len(fs)], 0.8); j = int(i*0.16*SR); out[j:j+len(s)] += s*0.8
+    return norm(out, 0.7)
+def low_note(d=3.0):
+    tt = t_(d); x = (np.sin(2*np.pi*65.4*tt) + 0.4*np.sin(2*np.pi*130.8*tt))*env(len(tt), 0.05, 1.5)
+    return norm(x, 0.6)
+def sizzle(d=1.2):
+    tt = t_(d); x = hp(rng.standard_normal(len(tt)), 0.6)*(0.5+0.5*rng.random(len(tt)) > 0.3)*np.exp(-tt*2.5)
+    return norm(x, 0.35)
+def heartbeat(n=3, gap=0.75):
+    out = silence(n*gap+0.4)
+    for i in range(n):
+        for k, a in ((0, 1.0), (0.18, 0.7)):
+            tt = t_(0.2); b = np.sin(2*np.pi*(60*np.exp(-tt*8)+40)*tt)*np.exp(-tt*16)*a
+            j = int((i*gap+k)*SR); out[j:j+len(b)] += b
+    return norm(out, 0.8)
+def gurgle(d=0.9):
+    out = silence(d)
+    for i in range(7):
+        tt = t_(0.09); f = rng.uniform(180, 420)
+        b = np.sin(2*np.pi*f*(1+2*tt)*tt)*np.exp(-tt*35); j = int(rng.uniform(0, d-0.1)*SR); out[j:j+len(b)] += b
+    return norm(lp(out, 0.3), 0.45)
+def stone_scrape(d=0.7):
+    tt = t_(d); return norm(lp(rng.standard_normal(len(tt)), 0.08)*env(len(tt), 0.05, 0.3)*(0.6+0.4*np.sin(2*np.pi*17*tt)), 0.45)
+def lava_splash():
+    tt = t_(0.8); x = lp(rng.standard_normal(len(tt)), 0.12)*np.exp(-tt*6) + sizzle(0.8)[:len(tt)]*0.4
+    return norm(x, 0.6)
+def eruption(d=1.6):
+    tt = t_(d); x = lp(rng.standard_normal(len(tt)), 0.02)*6*np.exp(-tt*1.8) + lp(rng.standard_normal(len(tt)), 0.2)*np.exp(-tt*4)
+    return norm(x, 0.8)
+def oink(f=300, d=0.28, shaky=0.0):
+    tt = t_(d); fr = f*(1+0.25*np.sin(np.pi*tt/d)) * (1 + shaky*0.05*np.sin(2*np.pi*11*tt))
+    src = np.sign(np.sin(2*np.pi*np.cumsum(fr)/SR)) + 0.4*rng.standard_normal(len(tt))
+    x = lp(src, 0.12)*env(len(tt), 0.02, 0.08)
+    return norm(x, 0.55)
+def lick():
+    tt = t_(0.25); return norm(lp(rng.standard_normal(len(tt)), 0.3)*np.sin(np.pi*tt/0.25)**2, 0.4)
+def ice_crackle(d=1.0):
+    out = silence(d)
+    for i in range(14):
+        tt = t_(0.02); b = hp(rng.standard_normal(len(tt)), 0.6)*np.exp(-tt*300); j = int(rng.uniform(0, d-0.03)*SR); out[j:j+len(b)] += b*rng.uniform(0.3, 1)
+    return norm(out, 0.4)
+def skate(d=2.0):
+    tt = t_(d); n = hp(rng.standard_normal(len(tt)), 0.35)
+    return norm(lp(n, 0.25)*env(len(tt), 0.1, 0.4)*(0.7+0.3*np.sin(2*np.pi*1.3*tt)), 0.4)
+def wobble(d=0.8):
+    tt = t_(d); f = 400*(1 + 0.3*np.sin(2*np.pi*9*tt)); return norm(np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.02, 0.2), 0.4)
+def snow_thud():
+    tt = t_(0.5); return norm(lp(rng.standard_normal(len(tt)), 0.05)*np.exp(-tt*14)*2 + np.sin(2*np.pi*80*tt)*np.exp(-tt*18), 0.65)
+def shatter(d=1.8):
+    out = crack_sharp(0.6)*0.6; out = np.concatenate([out, silence(d-0.6)])
+    for i in range(30):
+        tt = t_(0.08); f = rng.uniform(2500, 6500); b = np.sin(2*np.pi*f*tt)*np.exp(-tt*40)
+        j = int(rng.uniform(0.02, d-0.1)*SR*(rng.random()**1.5)); out[j:j+len(b)] += b*rng.uniform(0.1, 0.4)
+    return norm(out, 0.7)
+def chime_up(n=7):
+    out = silence(n*0.28+1.2); fs = [523, 587, 659, 784, 880, 1047, 1175, 1319]
+    for i in range(n):
+        s = note(fs[i], 1.0, 1.3); j = int(i*0.28*SR); out[j:j+len(s)] += s
+    return norm(out, 0.7)
+def orch_hit(d=2.2):
+    tt = t_(d); fs = [65.4, 130.8, 196, 261.6, 329.6, 392]
+    x = sum(np.sign(np.sin(2*np.pi*f*tt))*0.2 for f in fs); x = lp(x, 0.08)*np.exp(-tt*2.2)
+    x += lp(rng.standard_normal(len(tt)), 0.03)*np.exp(-tt*10)*2
+    return norm(x, 0.8)
+def crystal_sweep(d=3.0):
+    tt = t_(d); f = 600*2**(2*tt/d); sweep = np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.3, 1.0)*0.3
+    bell = sum(np.sin(2*np.pi*f0*tt)*np.exp(-tt*(1.2+i*0.4)) for i, f0 in enumerate((1047, 1568, 2093, 2637)))*0.3
+    return norm(sweep + bell, 0.75)
+def clicks_cascade(d=4.0, n=120):
+    out = silence(d)
+    for i in range(n):
+        tt = t_(0.04); b = np.sin(2*np.pi*rng.uniform(1800, 3200)*tt)*np.exp(-tt*150)
+        j = int((i/n)**0.8*(d-0.1)*SR); out[j:j+len(b)] += b*rng.uniform(0.2, 0.6)
+    return norm(out, 0.5)
+def record_scratch():
+    tt = t_(0.5); f = 900*np.sin(np.pi*tt/0.5)**0.5 + 100
+    x = lp(rng.standard_normal(len(tt)), 0.3)*np.sin(2*np.pi*np.cumsum(f)/SR*0.02)
+    return norm(x*np.exp(-tt*3), 0.55)
+def string_hold(d=4.0):
+    tt = t_(d); x = sum(np.sin(2*np.pi*f*tt + 0.3*np.sin(2*np.pi*5*tt)) for f in (440, 440.8, 880.5))*env(len(tt), 0.8, 1.2)
+    return norm(x, 0.35)
+def palm_slap():
+    return clap()
+
+LIB.update(note_c5=lambda: note(523.25), note_e5=lambda: note(659.25), note_g4=lambda: note(392), note_c4=lambda: note(261.6),
+           note_g5=lambda: note(784), note_a4=lambda: note(440), note_bass=lambda: note(130.8, 1.0, 0.4),
+           wall_triple=wall_triple, foot_plant=foot_plant, squeak_slide=squeak_slide, grab=grab, clap=clap, creak=creak,
+           hollow_drop=hollow_drop, fall_whistle=fall_whistle, distant_thud=distant_thud, clunk=clunk, buzzer=buzzer,
+           honk=honk, cascade_down=cascade_down, low_note=low_note, sizzle=sizzle, heartbeat=heartbeat, gurgle=gurgle,
+           stone_scrape=stone_scrape, lava_splash=lava_splash, eruption=eruption, oink=oink,
+           oink_small=lambda: oink(380, 0.2, 1.0), oink_proud=lambda: oink(260, 0.45), lick=lick, ice_crackle=ice_crackle,
+           skate=skate, wobble=wobble, snow_thud=snow_thud, shatter=shatter, chime_up=chime_up, orch_hit=orch_hit,
+           crystal_sweep=crystal_sweep, clicks_cascade=clicks_cascade, record_scratch=record_scratch, string_hold=string_hold,
+           palm_slap=palm_slap)
+
 if __name__=="__main__":
     os.makedirs("sfx",exist_ok=True)
     for k,f in LIB.items(): sf.write(f"sfx/{k}.wav", f().astype(np.float32), SR)

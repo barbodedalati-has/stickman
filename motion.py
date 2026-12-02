@@ -122,3 +122,32 @@ def impact(x, y, age, color="#fff"):
         out.append(f'<line x1="{x+r0*math.cos(a):.1f}" y1="{y+r0*math.sin(a):.1f}" x2="{x+r1*math.cos(a):.1f}" '
                    f'y2="{y+r1*math.sin(a):.1f}" stroke="{color}" stroke-width="5" stroke-linecap="round" opacity="{op:.2f}"/>')
     return "".join(out)
+
+# ---------------------------------------------------------------- walk cycle (side view, facing right)
+_WB = {"contact": [(4,-230),(3,-206),(3,-186),(0,-112)], "down": [(4,-226),(3,-202),(3,-182),(0,-108)],
+       "pass": [(4,-232),(3,-208),(3,-188),(0,-114)], "up": [(4,-234),(3,-210),(3,-190),(0,-116)]}
+_WL = {"contact": ([(-8,-150),(-18,-116)], [(10,-150),(22,-116)], [(10,-56),(22,0)],  [(-10,-56),(-22,0)]),
+       "down":    ([(-6,-150),(-14,-116)], [(8,-150),(16,-116)],  [(8,-54),(10,0)],   [(-10,-52),(-26,-10)]),
+       "pass":    ([(0,-150),(0,-114)],    [(2,-150),(4,-114)],   [(2,-56),(-2,0)],   [(10,-62),(4,-24)]),
+       "up":      ([(6,-150),(14,-116)],   [(-6,-150),(-12,-116)],[(-6,-56),(-16,-2)], [(14,-60),(18,-14)])}
+def _walk_keys():
+    keys = []
+    for swap in (False, True):
+        for k in ("contact", "down", "pass", "up"):
+            head, neck, sh, hip = _WB[k]; aA, aB, lA, lB = _WL[k]
+            if swap: aA, aB, lA, lB = aB, aA, lB, lA
+            keys.append(("right", head, neck, sh, hip, aA, aB, lA, lB))
+    return keys
+WALK_KEYS = _walk_keys()
+WALK_PX = 76   # ground covered per walk cycle at scale 1.0 (multiply by scale)
+RUN_PX = 148   # ground covered per run cycle at scale 1.0
+
+def walk_at(dist, scale):
+    """Walk pose phased to distance travelled, so feet stay planted."""
+    return spline_pose(WALK_KEYS, dist/(WALK_PX*scale))
+
+def run_at(dist, scale):
+    return spline_pose(RUN_KEYS, dist/(RUN_PX*scale))
+
+def climb(phase):
+    return spline_pose([POSES["climb_a"], POSES["climb_b"]], phase)

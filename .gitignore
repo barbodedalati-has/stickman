@@ -1,3 +1,5 @@
 .kokoro/
 __pycache__/
 ch1/out/
+ch*/out/
+*.wav.txt
