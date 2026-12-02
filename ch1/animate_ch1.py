@@ -124,56 +124,98 @@ def h1(t):
     ov += crack_path(jag(610, 370, 690, 532, n=5, amp=14, seed=9), ease(seg(tt, 1.0, 1.8)), w=4)
     return compose("h1_golden", ov, zoom=1.0+0.08*seg(tt, 0, 7.4), fade=seg(tt, 0, 0.12))
 
+import motion as M
+CYCLE_PX = 126  # ground covered by one full run cycle at SC (keeps planted feet from skating)
+
+def actor(pose, x, y, who, ground=None, scale=SC, flip=False):
+    """Character with a soft contact shadow on `ground` (None = nothing underneath)."""
+    sh = M.shadow(x, ground, max(0, ground - y), scale/SC) if ground is not None else ""
+    return sh + draw_stickman(pose, x, y, scale, who=who, flip=flip)
+
+def pig_idle(x, y, t, scale=0.9, seed=0.0):
+    sniff = -1.5*abs(math.sin(2*math.pi*(t*0.9 + seed)))
+    return M.shadow(x + 4*scale, y, 0, scale*0.7) + draw_pig(x, y + sniff, scale)
+
+def carried_pig(pose, x, y, s, scale):
+    """Pig held in the character's hands (follows the hands as they breathe/move)."""
+    hx, hy = pose[6][1]
+    return draw_pig(x + hx*s - 30*scale, y + hy*s + 26*scale, scale)
+
+def sprint_x(t, t0, x0, vmax=360, accel_t=0.3):
+    """Distance covered by a sprint that accelerates for accel_t seconds."""
+    tau = max(0.0, t - t0)
+    return x0 + (vmax*tau*tau/(2*accel_t) if tau < accel_t else vmax*accel_t/2 + vmax*(tau-accel_t))
+
 def c1_01(t):
     ov = platform(0, 768)
-    for who, x in CAST_X.items():
-        bob = 2*math.sin(2*math.pi*(t*0.6 + x/300))
-        u = ease(seg(t, 7.5 + x/900, 8.2 + x/900))  # second action: everyone turns toward the course
-        ov += draw_stickman(lerp_pose("3q", "side", u), x, GROUND + bob*0, SC, who=who)
-    ov += draw_pig(CAST_X["yellow"]+44, GROUND, 0.9)
-    # first action: course blocks pop into place in midair, one at a time
-    spots = [(800 + i*BS, 496 - (i//2)*BS) for i in range(8)]  # ordered staircase, built left to right
+    for i, (who, x) in enumerate(CAST_X.items()):
+        u = ease(seg(t, 7.4 + i*0.12, 8.0 + i*0.12))  # second action: they turn toward the course, one after another
+        pose = lerp_pose(M.idle("3q", t, seed=i*0.37), M.idle("side", t, seed=i*0.37), u)
+        ov += actor(pose, x, GROUND, who, ground=GROUND)
+    ov += pig_idle(CAST_X["yellow"]+44, GROUND, t)
+    # first action: course blocks pop into place, in order, building a staircase
+    spots = [(800 + i*BS, 496 - (i//2)*BS) for i in range(8)]
     for i, (x, y) in enumerate(spots):
         u = seg(t, 1.0 + i*0.75, 1.3 + i*0.75)
         if u > 0:
-            s = BS*(0.4+0.6*ease(u)) if u < 1 else BS
+            over = 1 + 0.12*math.sin(math.pi*u) if u < 1 else 1   # slight overshoot pop
+            s = BS*(0.4+0.6*ease(u))*over if u < 1 else BS
             ov += block(x+(BS-s)/2, y+(BS-s)/2, "grass", s, alpha=ease(u))
     return compose("c1_start", ov, zoom=1.0+0.05*seg(t, 0, 11.5), cx=700, cy=400, fade=seg(t, 0, 0.3))
 
 STEPS2 = [896, 1024, 1152]  # single stepping blocks right of the start platform (left x)
+def green_state(t):
+    """(pose, x, y, ground, speed) for Green's sprint-and-hop."""
+    x0 = CAST_X["green"]
+    if t < 0.12:  # anticipation: a quick crouch before the dash
+        return lerp_pose(M.idle("side", t, seed=0.37), "land", ease(t/0.12)), x0, GROUND, GROUND, 0
+    edge = 735; x = sprint_x(t, 0.12, x0)
+    if x < edge:
+        v = min(360, 360*(t-0.12)/0.3)
+        return M.run(0, 0, (x - x0)/CYCLE_PX), x, GROUND, GROUND, v
+    # time Green reaches the edge, then a chain of block-to-block jumps
+    lo, hi = 0.12, 5.0
+    for _ in range(40):
+        mid = (lo+hi)/2
+        lo, hi = (mid, hi) if sprint_x(mid, 0.12, x0) < edge else (lo, mid)
+    tt = hi; pads = [edge] + [x + BS/2 for x in STEPS2] + [1420]
+    for a, b in zip(pads, pads[1:]):
+        j = M.jump(t, tt, a, b, GROUND, GROUND, air=0.40, height=75, wind=0.05, settle=0.07)
+        if j:
+            pose, x, y = j; over = any(sx <= x <= sx+BS for sx in STEPS2) or x <= 768
+            return pose, x, y, GROUND if over else None, 300
+        tt += 0.52
+    return "side", 1600, GROUND, None, 0
+
 def c1_02(t):
     ov = platform(0, 768)
     for x in STEPS2:
         ov += "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone") for k in range(3))
-    for who in ("red", "orange", "purple"):
-        ov += draw_stickman("side", CAST_X[who], GROUND, SC, who=who)
-    # Green sprints off immediately
-    ov += draw_stickman(*green_path(t), SC, who="green")
-    # Yellow scoops up the pig
-    yx = CAST_X["yellow"]; u1 = ease(seg(t, 1.0, 1.5)); u2 = ease(seg(t, 1.6, 2.1))
-    pose = lerp_pose("side", "crouch", u1) if u2 == 0 else lerp_pose("crouch", "carry", u2)
-    ov += draw_stickman(pose, yx, GROUND, SC, who="yellow")
-    px = yx+44 - 18*u2; py = GROUND - (128*SC)*u2
-    ov += draw_pig(px, py, 0.9)
-    # Blue peers over the edge, then steps back
-    bx = 700 - 50*ease(seg(t, 3.0, 3.6)); u3 = ease(seg(t, 2.6, 3.0))
-    ov += draw_stickman(lerp_pose("peer", "recoil", u3), bx, GROUND, SC, who="blue")
+    gpose, gx, gy, gground, gv = green_state(t)
+    # Red, Orange and Purple idle, and flinch back as Green rockets past them
+    for i, who in enumerate(("red", "orange", "purple")):
+        x = CAST_X[who]; base = M.idle("side", t, seed=0.2 + i*0.41)
+        near = math.exp(-((gx - x)/70)**2) if gx > x - 40 else 0
+        ov += actor(lerp_pose(base, "recoil", 0.45*near), x, GROUND, who, ground=GROUND)
+    # Yellow scoops up the pig (crouch, grab, lift)
+    yx = CAST_X["yellow"]; u1 = ease(seg(t, 1.0, 1.4)); u2 = ease(seg(t, 1.55, 2.05))
+    if u2 == 0:
+        ypose = lerp_pose(M.idle("side", t, seed=0.9), "crouch", u1)
+        ov += actor(ypose, yx, GROUND, "yellow", ground=GROUND) + pig_idle(yx+44, GROUND, t)
+    else:
+        ypose = lerp_pose("crouch", M.idle("carry", t, seed=0.9), u2)
+        ov += actor(ypose, yx, GROUND, "yellow", ground=GROUND)
+        lift_from = (yx + 44, GROUND); held = carried_pig(ypose, yx, GROUND, SC, 0.9)
+        ov += held if u2 > 0.98 else draw_pig(lift_from[0] + (ypose[6][1][0]*SC - 30*0.9 - 44)*u2,
+                                               GROUND + (ypose[6][1][1]*SC + 26*0.9)*u2, 0.9)
+    # Blue peers over the edge, startles, and takes two steps back
+    bx = 700 - 26*ease(seg(t, 3.0, 3.25)) - 26*ease(seg(t, 3.35, 3.6))
+    stepping = max(math.sin(math.pi*seg(t, 3.0, 3.25)), math.sin(math.pi*seg(t, 3.35, 3.6)))
+    bpose = lerp_pose(M.idle("peer", t, seed=1.3, amount=1.6), M.idle("recoil", t, seed=1.3), ease(seg(t, 2.6, 2.9)))
+    bpose = lerp_pose(bpose, "land", 0.35*stepping)
+    ov += actor(bpose, bx, GROUND, "blue", ground=GROUND)
+    ov += M.speed_lines(gx, gy, 1, clamp((gv-200)/160), t=t) + actor(gpose, gx, gy, "green", ground=gground)
     return compose("c1_start", ov, zoom=1.05, cx=640, cy=400)
-
-def green_path(t):
-    """Green: sprint along the platform, then hop block to block (always lands on a block top)."""
-    run_end = 0.2 + (740 - CAST_X["green"])/330
-    if t < 0.2: return "side", CAST_X["green"], GROUND
-    if t < run_end: return run_pose(t), CAST_X["green"] + 330*(t-0.2), GROUND
-    pads = [740] + [x + BS/2 for x in STEPS2] + [1400]
-    tt = run_end
-    for a, b in zip(pads, pads[1:]):
-        h = hop(t, tt, a, b, 0.42)
-        if h: return h[2], h[0], h[1]
-        tt += 0.42
-        if t < tt + 0.08: return "land", b, GROUND   # brief touch-down on the block
-        tt += 0.08
-    return "side", 1500, GROUND
 
 def c1_03(t):
     # one-block gaps; the third block is a pillar Red smacks into
@@ -182,48 +224,71 @@ def c1_03(t):
         ov += "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone") for k in range(3))
     ov += "".join(block(576, GROUND - 2*BS + k*BS, "grass" if k == 0 else "stone") for k in range(5))
     ov += platform(704, 1280)
-    if t < 0.6:
-        x, y, pose = 40 + 340*t, GROUND, run_pose(t, 7)  # grounded stride on the start blocks
-    elif t < 1.5:  # big leap, overshooting the single blocks
-        u = (t-0.6)/0.9; x = 244 + (548-244)*u; y = GROUND - 170*math.sin(math.pi*u*0.9) + 40*u*u
-        pose = "leap"
-    else:  # smack, then slow squeaky slide down the pillar face
+    x0, t_jump, hit = 40, 0.55, 1.47
+    if t < t_jump:                     # accelerating sprint, feet planted with the ground
+        x = sprint_x(t, 0, x0, vmax=420, accel_t=0.25); y = GROUND
+        pose = M.run(0, 0, (x-x0)/CYCLE_PX); ground = GROUND; v = min(420, 420*t/0.25)
+    elif t < t_jump + 0.07:            # anticipation crouch at the edge
+        x = sprint_x(t_jump, 0, x0, 420, 0.25); y = GROUND
+        pose = lerp_pose(M.run(0, 0, (x-x0)/CYCLE_PX), "land", ease((t-t_jump)/0.07)); ground = GROUND; v = 0
+    elif t < hit:                      # huge overshooting leap
+        xs = sprint_x(t_jump, 0, x0, 420, 0.25)
+        u = (t-t_jump-0.07)/(hit-t_jump-0.07); x = xs + (548-xs)*u
+        y = GROUND - 170*math.sin(math.pi*u*0.82) + 30*u*u
+        pose = M.spline_pose([POSES["launch"], POSES["leap"], POSES["leap"]], u, cyclic=False)
+        ground = GROUND if x < 256 or 320 <= x <= 384 or 448 <= x <= 512 else None; v = 420
+    else:                              # SMACK, then a slow squeaky slide down the pillar face
         u = ease(seg(t, 1.8, 3.4)); x = 548; y = GROUND - 30 + 140*u
-        pose = "splat"
-    ov += draw_stickman(pose, x, y, SC, who="red")
-    shake = 6*math.exp(-(t-1.5)*12)*math.sin(t*90) if t > 1.5 else 0
-    return compose("c1_gaps", ov, zoom=1.08, cx=520+shake, cy=420)
+        squash = math.exp(-(t-hit)*9)
+        pose = lerp_pose("splat", "land", 0.25*squash); ground = None; v = 0
+    ov += M.speed_lines(x, y, 1, clamp((v-250)/170) if t < hit else 0, t=t)
+    ov += actor(pose, x, y, "red", ground=ground)
+    ov += M.impact(574, GROUND - 160, t - hit)
+    shake = 7*math.exp(-(t-hit)*12)*math.sin(t*90) if t > hit else 0
+    return compose("c1_gaps", ov, zoom=1.08, cx=520+shake, cy=420+shake*0.5)
 
 def c1_04(t):
-    ov = "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone")
-                 for x in range(-64, 1344, 2*BS) for k in range(3))
-    # Purple hops block to block, touching down for a split second on each block top
-    tops = [-64 + BS/2 + 2*BS*i for i in range(12)]; hopd, touch = 0.38, 0.07; tt = 0.0; drawn = False
+    xs = list(range(-64, 1344, 2*BS))
+    ov = "".join(block(x, GROUND + k*BS, "grass" if k == 0 else "stone") for x in xs for k in range(3))
+    on_block = lambda x: any(b <= x <= b+BS for b in xs)
+    # Purple jumps block to block: crouch, spring, tuck, land, repeat
+    tops = [-64 + BS/2 + 2*BS*i for i in range(12)]; tt = 0.0
     for a, b in zip(tops, tops[1:]):
-        h = hop(t, tt, a, b, hopd, height=60)
-        if h: ov += draw_stickman(h[2], h[0], h[1], SC, who="purple"); drawn = True; break
-        tt += hopd
-        if t < tt + touch: ov += draw_stickman("land", b, GROUND, SC, who="purple"); drawn = True; break
-        tt += touch
-    # Orange drifts across in a floating glide ("Orange doesn't jump")
-    gx = -160 + 230*max(0, t-0.4); gy = GROUND - 90 + 10*math.sin(t*2.2)
-    ov += draw_stickman("glide", gx, gy, SC, who="orange")
+        j = M.jump(t, tt, a, b, GROUND, GROUND, air=0.34, height=62, wind=0.06, settle=0.07)
+        if j:
+            pose, x, y = j; ov += actor(pose, x, y, "purple", ground=GROUND if on_block(x) else None); break
+        tt += 0.47
+    # Orange glides past in a floating drift, arms rippling, body banking ("Orange doesn't jump")
+    gx = -160 + 230*max(0, t-0.4); gy = GROUND - 92 + 10*math.sin(t*2.2)
+    f, head, neck, sh, hip, aL, aR, lL, lR = POSES["glide"]
+    w = lambda k: 7*math.sin(t*3.4 + k)
+    gpose = (f, (head[0]+2*math.sin(t*1.1), head[1]), neck, sh, hip,
+             [(aL[0][0], aL[0][1]+w(0)*0.5), (aL[1][0], aL[1][1]+w(0.6))],
+             [(aR[0][0], aR[0][1]-w(0)*0.5), (aR[1][0], aR[1][1]-w(0.6))],
+             [(lL[0][0]-4, lL[0][1]), (lL[1][0]-10+3*math.sin(t*2.6), lL[1][1]-6)],
+             [(lR[0][0]-4, lR[0][1]), (lR[1][0]-12+3*math.sin(t*2.6+1), lR[1][1]-6)])
+    ov += M.speed_lines(gx, gy, 1, 0.45, t=t, seed=2)
+    ov += actor(gpose, gx, gy, "orange", ground=GROUND if on_block(gx) else None)
     return compose("c1_skim", ov, zoom=1.0+0.04*seg(t, 0, 5.5))
 
 def c1_05(t):
     ov = platform(0, 384)
-    for who, x in (("red", 70), ("green", 140), ("blue", 270), ("orange", 330)):
-        ov += draw_stickman("side", x, GROUND, SC*0.95, who=who)
-    ov += draw_stickman("carry", 205, GROUND, SC*0.95, who="yellow")
-    ov += draw_stickman("peer", 362, GROUND, SC*0.95, who="purple")
-    ov += draw_pig(206, GROUND - 104, 0.8)
-    # staircase rising out of the void, step by step...
+    # they lean in to watch the staircase rise, then flinch when it starts falling away
+    look = 0.35*ease(seg(t, 1.2, 2.0)); flinch = 0.5*ease(seg(t, 5.1, 5.5)) - 0.3*ease(seg(t, 6.5, 7.3))
+    def react(base, i): return lerp_pose(lerp_pose(M.idle(base, t, seed=i*0.29), "peer", look), "recoil", max(0, flinch))
+    for i, (who, x) in enumerate((("red", 70), ("green", 140), ("blue", 270), ("orange", 330))):
+        ov += actor(react("side", i), x, GROUND, who, ground=GROUND, scale=SC*0.95)
+    ypose = lerp_pose(M.idle("carry", t, seed=1.7), "recoil", max(0, flinch)*0.5)
+    ov += actor(ypose, 205, GROUND, "yellow", ground=GROUND, scale=SC*0.95)
+    ov += carried_pig(ypose, 205, GROUND, SC*0.95, 0.8)
+    ov += actor(lerp_pose(M.idle("peer", t, seed=2.2), "recoil", max(0, flinch)), 362, GROUND, "purple", ground=GROUND, scale=SC*0.95)
+    # staircase rising out of the void, step by step (with a little overshoot)...
     for i in range(9):
         tx, ty = 470 + i*BS*1.2, GROUND - i*34
-        up = ease(seg(t, 0.8 + i*0.45, 1.5 + i*0.45))
+        u = seg(t, 0.8 + i*0.45, 1.5 + i*0.45); up = ease(u) + 0.08*math.sin(math.pi*u)*(u < 1)
         fall = seg(t, 5.0 + i*0.35, 6.2 + i*0.35)  # ...while its first steps fall away
         y = 800 + (ty-800)*up + 500*fall*fall
-        if up > 0: ov += block(tx, y, "stone", alpha=1 - 0.6*fall)
+        if u > 0: ov += block(tx, y, "stone", alpha=1 - 0.6*fall)
     return compose("c1_void", ov, zoom=1.0+0.06*seg(t, 0, 8), cx=760, cy=420)
 
 def c1_06(t):
