@@ -1,4 +1,4 @@
-# Stickman — LOCKED character design (v1)
+# Stickman — LOCKED character design & narrator (v1)
 
 This character is locked. Every future scene must use it exactly as defined.
 The reference is `character_sheet.png` / `character_sheet.svg`.
@@ -18,3 +18,8 @@ The code that draws it is `stickman.py` (`draw_stickman(pose, x, y, scale)`). Dr
 - To add a new pose, add an entry to `POSES` in `stickman.py`. Keep R, STROKE and both colours unchanged.
 - Scale the character uniformly with `scale` only. Never stretch it.
 - Background props must use neutral greys or other non-red, non-blue colours so the character stays distinct.
+
+## Narrator voice (LOCKED)
+- **Voice A, warm female:** Kokoro voice `af_heart`, American English (`en-us`), speed `0.9`. The reference is `narrator_sample.mp3`.
+- Generate every line of narration with `narrate.py` (`narrate(text, out_path)` or `python3 narrate.py "text" out.mp3`).
+- Keep the delivery calm and gentle. Don't change the voice, language or speed, and don't add music under the voice unless asked.
