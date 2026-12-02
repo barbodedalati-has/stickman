@@ -108,8 +108,8 @@ def h1(t):
         d.text((W/2, H/2+30), "THE LAST BLOCK", font=f1, fill=c, anchor="mm")
         return im
     tt = t-0.8
-    ov = crack_path(jag(360, 250, 930, 470, n=11, amp=34, seed=3), ease(seg(tt, 0.1, 1.4)))
-    ov += crack_path(jag(640, 360, 760, 560, n=5, amp=20, seed=9), ease(seg(tt, 1.0, 1.8)), w=4)
+    ov = crack_path(jag(470, 250, 745, 480, n=9, amp=22, seed=3), ease(seg(tt, 0.1, 1.4)))
+    ov += crack_path(jag(610, 370, 690, 532, n=5, amp=14, seed=9), ease(seg(tt, 1.0, 1.8)), w=4)
     return compose("h1_golden", ov, zoom=1.0+0.08*seg(tt, 0, 7.4), fade=seg(tt, 0, 0.12))
 
 def c1_01(t):
@@ -120,7 +120,7 @@ def c1_01(t):
         ov += draw_stickman(lerp_pose("3q", "side", u), x, GROUND + bob*0, SC, who=who)
     ov += draw_pig(CAST_X["yellow"]+44, GROUND, 0.9)
     # first action: course blocks pop into place in midair, one at a time
-    spots = [(820, 470), (884, 470), (980, 410), (1044, 410), (1140, 350), (1204, 350), (900, 260), (1060, 200)]
+    spots = [(800, 500), (864, 500), (960, 440), (1024, 440), (1120, 380), (900, 330), (1000, 280), (760, 400)]
     for i, (x, y) in enumerate(spots):
         u = seg(t, 1.0 + i*0.75, 1.3 + i*0.75)
         if u > 0:
@@ -191,9 +191,9 @@ def c1_05(t):
     return compose("c1_void", ov, zoom=1.0+0.06*seg(t, 0, 8), cx=760, cy=420)
 
 def c1_06(t):
-    ov = crack_path(jag(360, 250, 930, 470, n=11, amp=34, seed=3), 1)
-    ov += crack_path(jag(640, 360, 760, 560, n=5, amp=20, seed=9), 1, w=4)
-    ov += crack_path(jag(420, 520, 880, 230, n=10, amp=30, seed=21), ease(seg(t, 0.6, 1.0)), w=7)
+    ov = crack_path(jag(470, 250, 745, 480, n=9, amp=22, seed=3), 1)
+    ov += crack_path(jag(610, 370, 690, 532, n=5, amp=14, seed=9), 1, w=4)
+    ov += crack_path(jag(462, 500, 750, 215, n=9, amp=20, seed=21), ease(seg(t, 0.6, 1.0)), w=7)
     shake = 8*math.exp(-(t-0.6)*8)*math.sin(t*80) if t > 0.6 else 0
     return compose("h1_golden", ov, zoom=1.12, cx=640+shake, fade=1 - seg(t, 2.9, 3.5))
 
