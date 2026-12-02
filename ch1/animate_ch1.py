@@ -127,7 +127,7 @@ def c1_01(t):
         ov += draw_stickman(lerp_pose("3q", "side", u), x, GROUND + bob*0, SC, who=who)
     ov += draw_pig(CAST_X["yellow"]+44, GROUND, 0.9)
     # first action: course blocks pop into place in midair, one at a time
-    spots = [(800, 500), (864, 500), (960, 440), (1024, 440), (1120, 380), (900, 330), (1000, 280), (760, 400)]
+    spots = [(800 + i*BS, 496 - (i//2)*BS) for i in range(8)]  # ordered staircase, built left to right
     for i, (x, y) in enumerate(spots):
         u = seg(t, 1.0 + i*0.75, 1.3 + i*0.75)
         if u > 0:
@@ -234,7 +234,7 @@ SHOTS = [
  ("c1_02",  6.0, c1_02, [(0.2, "sfx/footsteps.wav", .45), (1.0, "ch1/vo/c1_02.wav", 1.0)]),
  ("c1_03",  5.5, c1_03, [(0.0, "sfx/footsteps.wav", .35), (0.6, "sfx/whoosh.wav", .3), (1.5, "sfx/thud_slide.wav", .6), (0.3, "ch1/vo/c1_03.wav", 1.0)]),
  ("c1_04",  5.5, c1_04, [(0.1, "sfx/pitter.wav", .5), (0.6, "sfx/whoosh.wav", .35), (0.9, "ch1/vo/c1_04.wav", 1.0)]),
- ("c1_05",  8.0, c1_05, [(0.5, "sfx/rumble_grind.wav", .45), (1.2, "ch1/vo/c1_05.wav", 1.0)]),
+ ("c1_05",  8.0, c1_05, [(0.5, "sfx/rumble_grind.wav", .15), (1.2, "ch1/vo/c1_05.wav", 1.0)]),
  ("c1_06",  3.5, c1_06, [(0.6, "sfx/crack_sharp.wav", .7)]),
 ]
 
