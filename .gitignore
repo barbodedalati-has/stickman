@@ -3,3 +3,5 @@ __pycache__/
 ch1/out/
 ch*/out/
 *.wav.txt
+music.wav
+film_nomusic.mp4

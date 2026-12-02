@@ -31,4 +31,12 @@ if __name__ == "__main__":
         for ch, name in ORDER: f.write(f"file '{os.path.join(ROOT, ch, 'out', name + '.mp4')}'\n")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-crf", "17", "-preset", "medium",
                     "-tune", "animation", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "1",
+                    os.path.join(ROOT, "film_nomusic.mp4")], check=True)
+    # score: subtle music under everything, ducked under the narration
+    import music
+    music.build(ORDER, os.path.join(ROOT, "music.wav"))
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", os.path.join(ROOT, "film_nomusic.mp4"), "-i", os.path.join(ROOT, "music.wav"),
+                    "-filter_complex", "[0:a][1:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]",
+                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
                     os.path.join(ROOT, "parkour_the_last_block.mp4")], check=True)
+    os.remove(os.path.join(ROOT, "film_nomusic.mp4"))
