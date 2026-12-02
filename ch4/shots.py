@@ -188,16 +188,17 @@ def c4_06(t):
     for i, (who, x) in enumerate(spots):
         if who == "yellow":
             # Yellow sits up, counts, looks left, right... no pig
-            if t < 1.6: pose = M.idle("sit", t, seed=0.5)
+            if t < 1.6: pose = M.idle("floor_sit", t, seed=0.5, amount=2.0)
             else:
                 look = math.sin((t - 1.6)*4) if t < 3.2 else 0
                 pose = lerp_pose(M.idle("side", t, seed=0.5), "freeze", ease(seg(t, 3.2, 3.5)))
                 ov += actor(pose, x, GROUND, who, ground=GROUND, flip=look < 0); continue
             ov += actor(pose, x, GROUND, who, ground=GROUND); continue
-        if i % 2 == 0:
-            ov += lying(x, GROUND, who, tilt=3*math.sin(t*3 + i))   # panting on their backs
+        rest = {"green": "lie", "orange": "winded", "red": "floor_sit", "purple": "winded", "blue": "floor_sit"}[who]
+        if rest == "lie":
+            ov += lying(x, GROUND, who, tilt=2*math.sin(t*3 + i))   # flat on its back, chest heaving
         else:
-            ov += actor(M.idle("sit", t, seed=i, amount=2.0), x, GROUND, who, ground=GROUND)
+            ov += actor(M.idle(rest, t, seed=i, amount=2.4), x, GROUND, who, ground=GROUND)
     return compose("lava", ov, zoom=1.0 + 0.08*seg(t, 2.6, 4.0), cx=900, cy=430)
 
 # --- shot 7: the pig, alone, on a sinking slab ------------------------------------------------------
@@ -273,8 +274,7 @@ def x4_search(t):
     ov = platform(-64, 1344, kind="stone", under="dark")
     spots = [("green", 340), ("orange", 440), ("red", 560), ("purple", 680), ("blue", 790)]
     for i, (who, x) in enumerate(spots):
-        pose = M.idle("sit", t, seed=i, amount=2.0)
-        if who == "red" and 2.2 < t < 3.2: pose = lerp_pose(pose, "recoil", 0.6)   # Yellow lifts Red's arm to look
+        pose = M.idle({"green": "winded", "orange": "floor_sit", "red": "floor_sit", "purple": "winded", "blue": "floor_sit"}[who], t, seed=i, amount=2.0)
         if who == "green" and t > 5.0: pose = lerp_pose(M.idle("side", t), "point", ease(seg(t, 5.0, 5.4)))
         ov += actor(pose, x, GROUND, who, ground=GROUND, flip=(who == "green" and t > 5.0) is False)
     path = [(900, 0.0), (700, 1.0), (560, 2.0), (560, 3.2), (430, 3.8), (1000, 5.4), (1000, 7.0)]

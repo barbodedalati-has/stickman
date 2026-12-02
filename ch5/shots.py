@@ -78,7 +78,7 @@ def c5_03(t):
     lick = max(0, math.sin(math.pi*seg(t, 1.0, 1.4))) + max(0, math.sin(math.pi*seg(t, 1.6, 2.0)))
     ov += pig(590 - 12*lick, GROUND - 34, t, 0.7, flip=True, rot=-8*lick)
     for i, (who, x) in enumerate([("red", 830), ("purple", 920), ("blue", 1000)]):
-        ov += actor(M.idle("sit", t, seed=i, amount=2.2), x, GROUND, who, ground=GROUND, flip=True)
+        ov += actor(M.idle("floor_sit" if who != "purple" else "winded", t, seed=i, amount=2.2), x, GROUND, who, ground=GROUND, flip=True)
     return compose("lava", ov, zoom=1.25, cx=700, cy=470, fade=1 - seg(t, 3.6, 4.0))
 
 # --- shot 4: onto the ice -------------------------------------------------------------------

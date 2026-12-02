@@ -322,16 +322,18 @@ def xf_rebuild(t):
 CREDITS = [("PARKOUR: THE LAST BLOCK", 44, None), ("", 20, None), ("STARRING", 24, None),
            ("RED", 34, "red"), ("GREEN", 34, "green"), ("YELLOW", 34, "yellow"), ("BLUE", 34, "blue"),
            ("ORANGE", 34, "orange"), ("PURPLE", 34, "purple"), ("AND THE PIG", 34, "pig"), ("", 20, None),
-           ("NARRATED BY", 24, None), ("Voice A (warm, calm)", 30, None), ("", 20, None),
-           ("BACKGROUNDS", 24, None), ("Nano Banana 2.1 + hand-drawn code", 28, None), ("", 20, None),
-           ("No pigs were harmed.", 26, None), ("Several walls were.", 26, None), ("", 20, None), ("THE END", 52, None)]
+           ("__cast__", 150, None), ("No pigs were harmed.", 30, None), ("", 60, None), ("THE END", 52, None)]
 def credits(t):
     ov = ""; y0 = H + 40 - 62*t; y = y0
     for text, size, who in CREDITS:
         if -80 < y < H + 80:
-            ov += svg_text(W/2 + (40 if who else 0), y, text, size, "#FFD65A" if size >= 34 else "#BFBFBF", weight="bold" if size >= 30 else "normal")
-            if who == "pig": ov += pig(W/2 - 150, y + 6, t, 0.55)
-            elif who: ov += actor(M.idle("side", t, seed=len(text)), W/2 - 130, y + 8, who, scale=0.25)
+            if text == "__cast__":   # the whole cast, waving goodbye
+                for k, c in enumerate(["red", "green", "yellow", "blue", "orange", "purple"]):
+                    wave = lerp_pose("front", "wave", 0.5 + 0.5*math.sin(t*5 + k))
+                    ov += actor(M.idle(wave, t, seed=k), W/2 - 250 + k*90, y + 110, c, scale=0.45)
+                ov += pig(W/2 + 300, y + 110, t, 0.6)
+            else:
+                ov += svg_text(W/2, y, text, size, "#FFD65A" if size >= 34 else "#BFBFBF", weight="bold" if size >= 30 else "normal")
         y += size + 26
     last = y0 + sum(s + 26 for _, s, _ in CREDITS[:-1])
     if last < H/2: ov = ov.replace(f'y="{last:.1f}"', f'y="{H/2:.1f}"')

@@ -325,7 +325,7 @@ def x2_hole(t):
     else:
         u = ease(seg(t, 2.0, 2.8)); w = seg(t, 5.2, 7.6)
         for who, x0, sd in (("red", 520, 0.2), ("yellow", 640, 0.9)):
-            if t < 5.2: pose = lerp_pose("sit", M.idle("side", t, seed=sd), ease(seg(t, 3.2, 3.8))) if u >= 1 else "sit"
+            if t < 5.2: pose = lerp_pose(M.idle("floor_sit", t, seed=sd), M.idle("side", t, seed=sd), ease(seg(t, 3.2, 3.8))) if u >= 1 else "floor_sit"
             else: pose = M.walk_at((t - 5.2)*120, SC)
             x = x0 + (t - 5.2)*120 if t >= 5.2 else x0
             ov += actor(pose, x, GROUND + 6, who, ground=GROUND + 6, rot=8*math.sin(t*10)*(who == "yellow")*(2.8 < t < 4.0))

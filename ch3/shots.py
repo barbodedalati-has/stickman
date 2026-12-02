@@ -268,7 +268,7 @@ def x3_breathe(t):
     ov = edge_platform() + platform(384, 1344)
     for i, (who, x) in enumerate([("blue", 380), ("yellow", 470), ("green", 560), ("red", 650), ("orange", 740), ("purple", 830)]):
         if t < 4.2:
-            pose = lerp_pose(M.idle("side", t, seed=i, amount=2.5), "land", 0.6) if who != "blue" else M.idle("sit", t, amount=2.5)
+            pose = M.idle("winded", t, seed=i, amount=2.5) if who != "blue" else M.idle("floor_sit", t, amount=2.0)
             ov += actor(pose, x, GROUND, who, ground=GROUND)
         else:
             pose, xx = walker(t, 4.2 + i*0.1, x, 2000, 110, seed=i); ov += actor(pose, xx, GROUND, who, ground=GROUND)
