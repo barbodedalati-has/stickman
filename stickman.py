@@ -42,16 +42,43 @@ def _cap(hx, hy, facing, s):
     # back: dome only (no brim visible)
     return "".join(out)
 
-def draw_stickman(pose="front", x=0, y=0, scale=1.0):
-    """Return SVG markup with the stickman's feet baseline at (x, y)."""
+# Supporting cast: same locked build, one solid colour each, NO accessory (the cap is Red's alone).
+CAST = {"red": RED, "green": "#2DB84C", "yellow": "#F2C200", "blue": "#35A7F2",
+        "orange": "#F57C1F", "purple": "#8E44C9"}
+PIG_PINK, PIG_DARK = "#F4A3B5", "#D9738C"
+
+def draw_pig(x=0, y=0, scale=1.0, facing=1):
+    """Boxy pink pig, feet baseline at (x, y). ~1.6u tall. facing=1 right, -1 left."""
+    s = scale; f = facing
+    def X(v): return x + f*v*s
+    def rect(x0, y0, w, h, c, rx=3):
+        xa = min(X(x0), X(x0+w))
+        return f'<rect x="{xa:.1f}" y="{y+y0*s:.1f}" width="{abs(w)*s:.1f}" height="{h*s:.1f}" rx="{rx*s:.1f}" fill="{c}"/>'
+    g = [rect(-20,-10,7,10,PIG_DARK,2), rect(10,-10,7,10,PIG_DARK,2),
+         rect(-24,-34,46,26,PIG_PINK,6), rect(14,-44,22,22,PIG_PINK,5),
+         rect(31,-36,8,9,PIG_DARK,2), rect(16,-50,6,7,PIG_DARK,2),
+         f'<circle cx="{X(28):.1f}" cy="{y-39*s:.1f}" r="{2.2*s:.1f}" fill="#2a2a2a"/>']
+    return "<g>" + "".join(g) + "</g>"
+
+def draw_stickman(pose="front", x=0, y=0, scale=1.0, who="red", flip=False):
+    """Return SVG markup with the character's feet baseline at (x, y).
+    who='red' is THE locked stickman (red + blue cap). Other names in CAST use the same build, no cap.
+    flip=True mirrors the pose horizontally (faces left)."""
     facing, head, neck, sh, hip, aL, aR, lL, lR = POSES[pose]
-    s = scale; st = f'stroke="{RED}" stroke-width="{STROKE*s:.1f}" stroke-linecap="round" stroke-linejoin="round" fill="none"'
+    if flip:
+        m = lambda p: (-p[0], p[1])
+        head, neck, sh, hip = m(head), m(neck), m(sh), m(hip)
+        aL, aR, lL, lR = [list(map(m, a)) for a in (aL, aR, lL, lR)]
+        facing = {"right": "left", "3q": "3q"}.get(facing, facing)
+    col = CAST[who]
+    s = scale; st = f'stroke="{col}" stroke-width="{STROKE*s:.1f}" stroke-linecap="round" stroke-linejoin="round" fill="none"'
     parts = [f'<polyline points="{_pl([hip]+lL, x,y,s)}" {st}/>',
              f'<polyline points="{_pl([hip]+lR, x,y,s)}" {st}/>',
              f'<polyline points="{_pl([neck,hip], x,y,s)}" {st}/>',
              f'<polyline points="{_pl([sh]+aL, x,y,s)}" {st}/>',
              f'<polyline points="{_pl([sh]+aR, x,y,s)}" {st}/>']
     hx, hy = x+head[0]*s, y+head[1]*s
-    parts.append(f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{R*s:.1f}" fill="{RED}"/>')
-    parts.append(_cap(hx, hy, facing, s))
+    parts.append(f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{R*s:.1f}" fill="{col}"/>')
+    if who == "red":
+        parts.append(_cap(hx, hy, facing, s))
     return "<g>" + "".join(parts) + "</g>"
