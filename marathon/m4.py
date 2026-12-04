@@ -112,6 +112,25 @@ def m4_05(t):
         if who == "yellow": ov += carried_pig("carry", x, GROUND + 30 - 70*hop, SC, 0.5)
     return compose("grand", ov, zoom=1.15, cx=560, cy=420)
 
+def m4_05b(t):
+    """Each of the giant's footsteps shakes the whole world."""
+    stomps = [0.8, 2.4, 4.0, 5.6]; ov = grand_ground()
+    last = max([s0 for s0 in stomps if t >= s0] + [-9]); k = t - last
+    leg_y = lerp(-200, GROUND + 30, easein(seg(t, last - 0.5, last))) if t < last + 0.6 else lerp(GROUND + 30, -300, ease(seg(t, last + 0.6, last + 1.4)))
+    nxt = min([s0 for s0 in stomps if s0 > t] + [99])
+    if nxt - t < 0.5: leg_y = lerp(-300, GROUND + 30, easein(1 - (nxt - t)/0.5))
+    ov += f'<line x1="1060" y1="-200" x2="1060" y2="{leg_y - 30:.1f}" stroke="#A9AAB3" stroke-width="70" stroke-linecap="round" opacity="0.92"/>'
+    ov += f'<ellipse cx="1080" cy="{leg_y - 20:.1f}" rx="90" ry="34" fill="#A9AAB3" opacity="0.92"/>'
+    hit = math.exp(-k*6) if k >= 0 else 0
+    for i, who in enumerate(CAST):
+        p = lerp_pose(M.idle("side", t, seed=i), "land", 0.5*hit)
+        ov += actor(p, 200 + i*90, GROUND + 30 - 18*hit*abs(math.sin(i)), who, ground=GROUND + 30, rot=6*hit*math.sin(i*2))
+        if who == "yellow": ov += carried_pig("carry", 200 + i*90, GROUND + 30, SC, 0.5)
+    for j in range(8):   # dust kicked up on impact
+        if 0 <= k < 1.0: ov += f'<circle cx="{1000 + j*25:.1f}" cy="{GROUND + 20 - 60*k*(1 + j % 3)/3:.1f}" r="{8 + 18*k:.1f}" fill="#D8D2B8" opacity="{0.6*(1-k):.2f}"/>'
+    shake = 14*hit*math.sin(t*60)
+    return compose("grand", ov, zoom=1.08, cx=640 + shake, cy=380 + shake*0.5)
+
 def m4_06(t):
     """The giant from the lava has followed them. It towers over the whole world."""
     ov = grand_ground() + giant(820, GROUND + 30, 2.6, M.idle("front", t, amount=2.0), t)
@@ -219,6 +238,7 @@ SHOTS = [
  ("m4_03", 5.0, m4_03, [(1.0, "sfx/lick.wav", .6), (1.6, "sfx/lick.wav", .5), (2.3, "sfx/oink.wav", .5)]),
  ("m4_04", 10.0, m4_04, [(0.0, "sfx/wind.wav", .4), (2.0, "sfx/screech.wav", .35), (2.6, vo("m4", "m4_04"), 1.0)]),
  ("m4_05", 7.0, m4_05, [(0.0, "sfx/footsteps.wav", .3), (2.0, "sfx/footsteps.wav", .3)] + [(1.0 + k*0.62, "sfx/boing.wav", .12) for k in range(9)]),
+ ("m4_05b", 7.0, m4_05b, [(s0, "sfx/bass_hit.wav", .7) for s0 in (0.8, 2.4, 4.0, 5.6)] + [(s0, "sfx/distant_thud.wav", .5) for s0 in (0.8, 2.4, 4.0, 5.6)]),
  ("m4_06", 10.0, m4_06, [(0.0, "sfx/groan.wav", .6), (2.5, "sfx/static.wav", .35), (5.0, "sfx/groan.wav", .5)]),
  ("m4_07", 7.0, m4_07, [(0.0, "sfx/static.wav", .4), (2.0, "sfx/glitch.wav", .25), (4.0, "sfx/static.wav", .3)]),
  ("m4_08", 10.0, m4_08, [(0.7, "sfx/wall_triple.wav", .45)] + [(k/2.2, f"sfx/{['note_c5', 'note_e5', 'note_g5', 'note_bass'][k % 4]}.wav", .25) for k in range(18)]

@@ -143,7 +143,7 @@ def mf_10(t):
 
 end_card = m_card("ALL EPISODES  /  NEW FILE", "THE MARATHON", "orange")
 
-credits = m_credits(15.0)
+credits = m_credits(18.0)
 
 SHOTS = [
  ("card5", 5.0, card5, [(0.3, "sfx/footsteps.wav", .2)]),
@@ -156,8 +156,8 @@ SHOTS = [
  ("mf_06", 4.0, mf_06, [(0.25, "sfx/whoosh.wav", .8), (0.25, "sfx/orch_hit.wav", .9), (1.2, "sfx/shatter.wav", .6)]),
  ("mf_07", 10.0, mf_07, [(0.0, "sfx/tiny_chimes.wav", .55), (4.0, "sfx/tiny_chimes.wav", .45)]),
  ("mf_08", 8.0, mf_08, [(0.4, "sfx/snow_thud.wav", .4), (2.0, "sfx/crystal_sweep.wav", .8), (2.2, "sfx/clicks_cascade.wav", .55)]),
- ("mf_09", 8.0, mf_09, [(0.4 + k*0.12, "sfx/tiny_note.wav", .2) for k in range(12)] + [(2.6, "sfx/saved.wav", .7), (3.6, vo("mf", "mf_09"), 1.0)]),
+ ("mf_09", 9.0, mf_09, [(0.4 + k*0.12, "sfx/tiny_note.wav", .2) for k in range(12)] + [(2.6, "sfx/saved.wav", .7), (3.6, vo("mf", "mf_09"), 1.0)]),
  ("mf_10", 5.0, mf_10, [(0.6, "sfx/snow_thud.wav", .4), (1.4, "sfx/snow_thud.wav", .35), (2.0, "sfx/oink_proud.wav", .7), (3.6, "sfx/record_scratch.wav", .7)]),
  ("mf_end", 5.0, end_card, []),
- ("credits", 15.0, credits, [(0.6 + k*0.5, "sfx/saved.wav", .15) for k in range(6)] + [(4.0, "sfx/oink_small.wav", .5), (9.5, "sfx/bass_hit.wav", .4)]),
+ ("credits", 18.0, credits, [(0.6 + k*0.5, "sfx/saved.wav", .15) for k in range(6)] + [(4.0, "sfx/oink_small.wav", .5), (9.5, "sfx/bass_hit.wav", .4)]),
 ]

@@ -34,9 +34,9 @@ def chase(t, cast_t0=0.3, ghost_t0=1.1):
         pose, x, y, g = thopper(t, plans[i][0], path, 0.40, 0.10, 66, st)
         ov += actor(pose, x - i*4, y, who, ground=g)
         if who == "yellow": ov += carried_pig("carry", x - i*4, y, SC, 0.5)
-    for i in range(5):   # the duplicates glide over the surface, feet barely touching
-        gx = -80 - i*70 + 230*max(0, t - ghost_t0); gy = GROUND - 8 - 4*abs(math.sin(t*7 + i))
-        ov += ghost(M.run_at(gx + 300, SC), gx, gy, t=t)
+    for i in range(5):   # the duplicates FLY after them, arms out, hovering above the magma
+        gx = -80 - i*70 + 230*max(0, t - ghost_t0); gy = GROUND - 90 - 14*math.sin(t*2.6 + i)
+        ov += ghost(lerp_pose("glide", "reach", 0.3), gx, gy, t=t, rot=8)
     return ov
 
 def m3_02(t): return compose("nether", chase(t), zoom=1.0)
@@ -55,6 +55,23 @@ def m3_02c(t):
     try: return compose("nether", chase(t + 0.4, ghost_t0=0.0), zoom=1.45)
     finally: CAM.clear()
 
+def m3_02d(t):
+    """The duplicates fly past overhead and land on the tiles ahead, blocking the way."""
+    st = {0: 0.0, 1: 0.0, 2: 0.0}; ov = magma_scene(t, st)
+    for i, who in enumerate(CAST):
+        x = [TILES[0] - 22, TILES[0] + 22, TILES[1] - 22, TILES[1] + 22, TILES[2] - 22, TILES[2] + 22][i]
+        y = tile_y([0, 0, 1, 1, 2, 2][i], t, st)
+        p = lerp_pose(M.idle("side", t, seed=i), "recoil", 0.55*ease(seg(t, 3.0 + i*0.08, 3.5 + i*0.08)))
+        ov += actor(p, x, y, who, ground=y)
+        if who == "yellow": ov += carried_pig("carry", x, y, SC, 0.5)
+    for i, ti in enumerate([3, 3, 4, 4, 5]):
+        tx = TILES[ti] + (-20 if i % 2 == 0 else 20)
+        u = ease(seg(t, 0.8 + i*0.25, 2.6 + i*0.25))
+        x = lerp(-120 - i*60, tx, u); y = lerp(200 + 20*i, tile_y(ti, t, {}), u) - 120*math.sin(math.pi*u)
+        pose = lerp_pose("glide", M.idle("side", t, seed=i), ease(seg(t, 2.4 + i*0.25, 2.8 + i*0.25)))
+        ov += ghost(pose, x, y, t=t, flip=u >= 1, ground=tile_y(ti, t, {}) if u >= 1 else None)
+    return compose("nether", ov, zoom=1.0)
+
 def m3_04(t):
     """Blue freezes. A duplicate reaches for Blue's arm. Red grabs the real Blue and hurls Blue forward."""
     st = {2: 0.3, 3: 2.95}; ov = lava_scene(t, st, {2: 2.6})
@@ -67,7 +84,7 @@ def m3_04(t):
             sy3 = tile_y(3, t, st); bp = (lerp_pose("land", M.idle("side", t), ease(seg(t, 2.95, 3.25))), SLABS[3], sy3, sy3, 0)
     # the duplicate glides in from the left, reaching
     gx = lerp(150, SLABS[2] - 60, ease(seg(t, 0.4, 2.3))) if t < 2.6 else lerp(SLABS[2] - 60, SLABS[2] - 140, ease(seg(t, 2.6, 3.4)))
-    ov += ghost(lerp_pose("side", "reach", 0.7), gx, GROUND - 10, t=t)
+    ov += ghost(lerp_pose("glide", "reach", 0.6), gx, GROUND - 80 - 10*math.sin(t*2.6), t=t, rot=8)   # flying in, reaching
     s1 = tile_y(1, t, st)
     if t < 1.6: rp = (M.idle("side", t, seed=2), SLABS[1] - 20, s1, s1)
     elif t < 2.05:
@@ -172,18 +189,15 @@ def m3_12(t):
 
 SHOTS = [
  ("card3", 5.0, card3, [(0.3, "sfx/footsteps.wav", .2)]),
- ("m3_02b", 6.0, m3_02b, [(0.0, "sfx/unison_steps.wav", .35), (0.6, "sfx/gurgle.wav", .35), (2.5, "sfx/stone_scrape.wav", .3), (3.6, "sfx/gurgle.wav", .3)]),
- ("m3_02c", 6.0, m3_02c, [(0.0, "sfx/unison_steps.wav", .4), (1.0, "sfx/heartbeat.wav", .4), (2.0, "sfx/gurgle.wav", .35)]),
  ("m3_01", 6.5, m3_01, [(0.2, "sfx/crystal_sweep.wav", .3), (0.0, "sfx/lava_bed.wav", .3), (1.2, vo("m3", "m3_01"), 1.0), (1.0, "sfx/snow_thud.wav", .3)]),
  ("m3_02", 6.0, m3_02, [(0.3, "sfx/stone_scrape.wav", .3), (1.0, "sfx/gurgle.wav", .4), (1.1, "sfx/unison_steps.wav", .25), (2.6, "sfx/gurgle.wav", .4), (3.5, "sfx/stone_scrape.wav", .3)]),
- ("m3_03", 6.0, m3_03, [(0.0, "sfx/unison_steps.wav", .3), (0.5, "sfx/gurgle.wav", .4), (2.0, "sfx/gurgle.wav", .35)]),
+ ("m3_02d", 8.0, m3_02d, [(0.8, "sfx/whoosh.wav", .35), (1.3, "sfx/whoosh.wav", .3), (1.8, "sfx/reverse_chime.wav", .35), (2.6, "sfx/foot_plant.wav", .25), (3.0, "sfx/static.wav", .3)]),
  ("m3_04", 7.5, m3_04, [(0.3, "sfx/stone_scrape.wav", .3), (0.9, "sfx/gurgle.wav", .4), (1.6, "sfx/whoosh.wav", .3), (2.35, "sfx/grab.wav", .55),
                         (2.75, "sfx/lava_splash.wav", .6), (3.0, "sfx/foot_plant.wav", .4), (3.5, vo("m3", "m3_04"), 1.0)]),
  ("m3_05", 6.0, m3_05, [(0.6, "sfx/whoosh.wav", .15), (0.95, "sfx/reverse_chime.wav", .25), (3.1, "sfx/whoosh.wav", .3), (3.45, "sfx/whoosh.wav", .25)]),
  ("m3_06", 7.0, m3_06, [(0.0, "sfx/lava_bed.wav", .2), (1.5, "sfx/breath.wav", .6), (4.0, "sfx/breath.wav", .5)]),
  ("m3_07", 6.5, m3_07, [(0.0, "sfx/static.wav", .25), (0.6, vo("m3", "m3_07"), 1.0)]),
  ("m3_08", 4.5, m3_08, [(0.6, "sfx/boing.wav", .55), (1.85, "sfx/shatter.wav", .55), (1.9, "sfx/whoosh.wav", .4), (2.9, "sfx/foot_plant.wav", .4)]),
- ("m3_09", 5.0, m3_09, [(0.0, "sfx/whoosh.wav", .3), (0.0, "sfx/lava_bed.wav", .25)]),
  ("m3_10", 6.0, m3_10, [(0.4, "sfx/crunch.wav", .35), (0.75, "sfx/crunch.wav", .3), (1.1, "sfx/crunch.wav", .3), (2.4, "sfx/chime_up.wav", .5), (4.3, "sfx/saved.wav", .45)]),
  ("m3_11", 5.5, m3_11, [(0.0, "sfx/breath.wav", .4), (2.2, "sfx/footsteps.wav", .2), (3.8, "sfx/string_hold.wav", .3)]),
  ("m3_12", 8.0, m3_12, [(0.0, "sfx/lava_bed.wav", .35), (1.2, "sfx/oink_small.wav", .7), (2.2, "sfx/roar.wav", .8), (2.0, "sfx/groan.wav", .4)]),

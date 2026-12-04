@@ -4,7 +4,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 import numpy as np, soundfile as sf
 import music
 CHS = ["m0", "m1", "m2", "m3", "m4", "mf"]
-REORDER = {"m3": ["card3", "m3_01", "m3_02", "m3_02b", "m3_03", "m3_02c", "m3_04", "m3_05", "m3_06", "m3_07", "m3_08", "m3_09", "m3_10", "m3_11", "m3_12"]}
+REORDER = {"m3": ["card3", "m3_01", "m3_02", "m3_02d", "m3_04", "m3_05", "m3_06", "m3_07", "m3_08", "m3_10", "m3_11", "m3_12"]}
 STYLE = {"h_01": "drone", "h_02": "drone"}
 for n in ["card1", "m1_01", "m1_02", "m1_03", "m1_04", "m1_05", "m1_06", "m1_07", "m1_08"]: STYLE[n] = "song"       # nostalgic piano
 for n in ["m1_09", "m1_10", "m1_11"]: STYLE[n] = "tense"
@@ -13,7 +13,7 @@ STYLE.update({"m2_11": "tense", "m2_12": "tense"})
 for n in REORDER["m3"]: STYLE[n] = "brass"                                                                        # pounding low brass
 STYLE.update({"m3_06": "none", "m3_07": "none", "m3_11": "none", "m3_12": "tense"})                               # the music drops when Orange stands still
 for n in ["card4", "m4_01", "m4_02", "m4_03"]: STYLE[n] = "heroic"
-for n in ["m4_04", "m4_05", "m4_06", "m4_07", "m4_08", "m4_09", "m4_10"]: STYLE[n] = "finale"
+for n in ["m4_04", "m4_05", "m4_05b", "m4_06", "m4_07", "m4_08", "m4_09", "m4_10"]: STYLE[n] = "finale"
 STYLE["m4_11"] = "none"                                                                                            # total silence
 STYLE.update({"card5": "none", "mf_01": "none", "mf_02": "none", "mf_03": "none", "mf_04": "swell", "mf_05": "none", "mf_06": "none",
               "mf_07": "swell", "mf_08": "triumph", "mf_09": "warm", "mf_10": "none", "mf_end": "warm", "credits": "warm"})

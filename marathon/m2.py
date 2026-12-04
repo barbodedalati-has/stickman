@@ -124,7 +124,8 @@ def m2_08(t):
             ov += note_pad(lerp(x, bx, u) + 32, lerp(y, by, u) + 32, PAD_COLS[k % 7], 1 - u)
         else:
             beat = math.exp(-((t*2.1) % 1)*6) if 0.8 < t < 3.0 and k % 3 == int(t*2.1) % 3 else 0
-            ov += note_pad(x + 32, y + 32, PAD_COLS[k % 7], beat)
+            gone = seg(t, 5.7 + (k - 8)*0.07, 6.0 + (k - 8)*0.07) if k >= 8 else 0   # the rest of the wall pops away
+            if gone < 1: ov += note_pad(x + 32, y + 32 - 30*gone, PAD_COLS[k % 7], beat + gone, alpha=1 - gone)
     for i, who in enumerate(CAST):
         stomp = abs(math.sin(math.pi*t*2.1)) if 0.8 < t < 3.0 else 0
         if who == "purple": p = lerp_pose(M.idle("side", t, seed=i), "point", 0.6 + 0.4*stomp*(t < 3.0))
@@ -135,6 +136,28 @@ def m2_08(t):
         ov += actor(p, x, y, who, ground=GROUND if x < 300 or x > 900 else GROUND)
         if who == "yellow": ov += shoulder_pig(p, x, y, SC)
     return compose("meadow", ov, zoom=1.0)
+
+def m2_08b(t):
+    """Across the chime-pad bridge in single file; every footstep rings a note."""
+    ov = mground(-40, 300, GROUND, "turf") + mground(900, 1320, GROUND, "turf")
+    xs = [walker(t, 0.3 + i*0.45, 40 + i*30 - i*30, 1250, 120, seed=i)[1] - i*70 for i in range(6)]
+    def glow(k):
+        px = BR[k][0] + 32
+        return max([math.exp(-abs(x - px)/22) for x in xs] + [0])
+    for k, (bx, by) in enumerate(BR): ov += note_pad(bx + 32, by + 32, PAD_COLS[k % 7], glow(k))
+    for i, who in enumerate(CAST):
+        pose, x = walker(t, 0.3 + i*0.45, 40, 1250, 120, seed=i); x -= i*70
+        ov += actor(pose if x > -40 else M.idle("side", t, seed=i), x, GROUND, who, ground=GROUND)
+        if who == "yellow": ov += shoulder_pig(pose, x, GROUND, SC)
+    return compose("meadow", ov, zoom=1.15, cx=clamp(xs[2] + 80, 400, 880), cy=420)
+
+def bridge_cues():
+    cues = []; notes = ["note_c4", "note_g4", "note_a4", "note_c5", "note_e5", "note_g5", "note_e5", "note_c5"]
+    for i in range(3):
+        for k, (bx, _) in enumerate(BR):
+            tt = 0.3 + i*0.45 + (bx + 32 - 40 + i*70)/120
+            if tt < 8.0: cues.append((tt, f"sfx/{notes[k]}.wav", .3 - 0.07*i))
+    return cues
 
 def m2_09(t):
     """The pig does parkour between floating blocks. Yellow catches it at every gap."""
@@ -206,7 +229,7 @@ SHOTS = [
  ("m2_08", 10.0, m2_08, [(0.8 + k/2.1, f"sfx/{['note_bass', 'note_c5', 'clap'][k % 3]}.wav", .35) for k in range(5)]
           + [(3.0 + k*0.32, f"sfx/{n}.wav", .35) for k, n in enumerate(["note_c4", "note_g4", "note_a4", "note_c5", "note_e5", "note_g5", "note_e5", "note_c5"])]
           + [(4.3, vo("m2", "m2_08"), 1.0), (6.1, "sfx/footsteps.wav", .25)]),
- ("m2_09", 7.0, m2_09, [(0.4 + k*0.9, "sfx/oink_small.wav", .35) for k in range(5)] + [(0.95 + k*0.9, "sfx/palm_slap.wav", .35) for k in range(5)] + [(0.0, "sfx/footsteps.wav", .25)]),
+ ("m2_08b", 8.0, m2_08b, bridge_cues() + [(0.3, "sfx/footsteps.wav", .15)]),
  ("m2_10", 8.0, m2_10, [(0.6 + k*0.3, "sfx/tiny_note.wav", .3) for k in range(14)] + [(4.8, "sfx/saved.wav", .6), (5.0, "sfx/chime_up.wav", .4)]),
  ("m2_11", 8.0, m2_11, [(0.3, "sfx/glitch.wav", .5), (1.0, "sfx/reverse_chime.wav", .55), (2.0, "sfx/unison_steps.wav", .55)]),
  ("m2_12", 6.0, m2_12, [(0.4, vo("m2", "m2_12"), 1.0), (0.0, "sfx/static.wav", .2)]),

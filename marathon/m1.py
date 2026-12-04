@@ -194,7 +194,7 @@ SHOTS = [
                         for _, t0 in CLIMB for k in range(len(STONES))]),
  ("m1_06", 8.0, m1_06, [(0.8, "sfx/whoosh.wav", .3), (1.25, "sfx/win_close.wav", .7), (1.6, "sfx/snow_thud.wav", .35), (2.4, vo("m1", "m1_06"), 1.0)]),
  ("m1_07", 6.0, m1_07, [(0.4, "sfx/whoosh.wav", .25), (1.45, "sfx/win_close.wav", .6), (1.6, "sfx/fall_whistle.wav", .25), (2.1, "sfx/boing.wav", .6)]),
- ("m1_08", 9.0, m1_08, [(1.2, "sfx/saved.wav", .7), (1.4, "sfx/clap.wav", .25), (2.6, vo("m1", "m1_08"), 1.0)]),
+ ("m1_08", 10.0, m1_08, [(1.2, "sfx/saved.wav", .7), (1.4, "sfx/clap.wav", .25), (2.6, vo("m1", "m1_08"), 1.0)]),
  ("m1_09", 8.0, m1_09, [(0.3, "sfx/suction.wav", .55), (4.0, "sfx/suction.wav", .45)]),
  ("m1_10", 7.0, m1_10, [(0.4, "sfx/footsteps.wav", .35), (1.6, "sfx/footsteps.wav", .35), (2.8, "sfx/footsteps.wav", .3), (0.0, "sfx/suction.wav", .35), (2.0, "sfx/glitch.wav", .2)]),
  ("m1_11", 7.0, m1_11, [(0.3, "sfx/suction.wav", .5), (4.5, "sfx/heartbeat.wav", .7)]),
