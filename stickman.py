@@ -75,6 +75,7 @@ def _cap(hx, hy, facing, s):
 # Supporting cast: same locked build, one solid colour each, NO accessory (the cap is Red's alone).
 CAST = {"red": RED, "green": "#2DB84C", "yellow": "#F2C200", "blue": "#35A7F2",
         "orange": "#F57C1F", "purple": "#8E44C9"}
+CAST["ghost"] = "#A9AAB3"   # The Marathon: the glitch's hollow gray duplicates (same build, hollow head)
 PIG_PINK, PIG_DARK = "#F4A3B5", "#D9738C"
 
 def draw_pig(x=0, y=0, scale=1.0, facing=1):
@@ -108,7 +109,10 @@ def draw_stickman(pose="front", x=0, y=0, scale=1.0, who="red", flip=False):
              f'<polyline points="{_pl([sh]+aL, x,y,s)}" {st}/>',
              f'<polyline points="{_pl([sh]+aR, x,y,s)}" {st}/>']
     hx, hy = x+head[0]*s, y+head[1]*s
-    parts.append(f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{R*s:.1f}" fill="{col}"/>')
+    if who == "ghost":   # hollow head: a ring, not a filled circle
+        parts.append(f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{R*s - STROKE*s/2:.1f}" fill="none" stroke="{col}" stroke-width="{STROKE*s:.1f}"/>')
+    else:
+        parts.append(f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{R*s:.1f}" fill="{col}"/>')
     if who == "red":
         parts.append(_cap(hx, hy, facing, s))
     return "<g>" + "".join(parts) + "</g>"

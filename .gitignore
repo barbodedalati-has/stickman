@@ -5,3 +5,6 @@ ch*/out/
 *.wav.txt
 music.wav
 film_nomusic.mp4
+marathon/out/
+marathon/music.wav
+marathon/film_nomusic.mp4

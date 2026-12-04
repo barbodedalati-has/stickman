@@ -233,6 +233,101 @@ def dizzy(d=1.6):
 def tiny_note(): return note(1046, 0.5, 0.6)
 LIB.update(wind=wind, lava_bed=lava_bed, dizzy=dizzy, tiny_note=tiny_note)
 
+# ---------------------------------------------------------------- The Marathon
+def glitch(d=1.2):
+    out = silence(d); t0 = 0.0
+    while t0 < d - 0.06:
+        L = rng.uniform(0.02, 0.08); tt = t_(L)
+        kind = rng.integers(3)
+        b = (np.sign(np.sin(2*np.pi*rng.uniform(200, 2400)*tt)) if kind == 0 else
+             hp(rng.standard_normal(len(tt)), 0.5) if kind == 1 else np.sin(2*np.pi*rng.uniform(60, 120)*tt))
+        i = int(t0*SR); out[i:i+len(b)] += b*rng.uniform(0.3, 1.0); t0 += L + rng.uniform(0, 0.05)
+    return norm(out, 0.5)
+def alarm(d=2.4):
+    tt = t_(d); f = np.where((tt*2.5) % 1 < 0.5, 440, 330)
+    return norm(np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.05, 0.3)*0.6, 0.4)
+def click_place():
+    tt = t_(0.09); return norm(np.sin(2*np.pi*1400*tt)*np.exp(-tt*80) + lp(rng.standard_normal(len(tt)), 0.4)*np.exp(-tt*120)*0.5, 0.5)
+def win_open():
+    out = silence(0.6)
+    for i, f in enumerate((880, 1320)):
+        s = note(f, 0.5, 0.5); j = int(i*0.07*SR); out[j:j+len(s)] += s*0.6
+    return norm(out, 0.45)
+def win_close():
+    tt = t_(0.25); return norm(hp(rng.standard_normal(len(tt)), 0.5)*np.exp(-tt*60) + np.sin(2*np.pi*600*tt)*np.exp(-tt*50), 0.7)
+def saved(d=1.6):
+    out = silence(d)
+    for i, f in enumerate((784, 988, 1175, 1568)):
+        s = note(f, 1.1, 1.2); j = int(i*0.09*SR); out[j:j+len(s)] += s*0.6
+    return norm(out, 0.6)
+def suction(d=4.0):
+    tt = t_(d); r = lp(rng.standard_normal(len(tt)), 0.01)*6; f = 50 + 30*tt/d
+    x = r + 0.5*np.sin(2*np.pi*np.cumsum(f)/SR)
+    for i in range(6):
+        p = pop_in(0.2, rng.uniform(300, 900)); j = int(rng.uniform(0.3, d - 0.3)*SR); x[j:j+len(p)] += p*0.5
+    return norm(x*env(len(tt), 0.5, 0.8), 0.7)
+def rattle(d=4.0):
+    tt = t_(d); out = lp(rng.standard_normal(len(tt)), 0.05)*0.4
+    for k in range(int(d*7)):
+        c = click_place()*0.4; j = max(0, int((k/7 + rng.uniform(-0.01, 0.01))*SR)); m = max(0, min(len(c), len(out)-j)); out[j:j+m] += c[:m]
+    return norm(out*env(len(tt), 0.2, 0.4), 0.55)
+def skitter(d=1.2):
+    out = silence(d)
+    for k in range(40):
+        tt = t_(0.012); b = hp(rng.standard_normal(len(tt)), 0.7)*np.exp(-tt*400); j = int(rng.uniform(0, d - 0.02)*SR); out[j:j+len(b)] += b*rng.uniform(0.3, 1)
+    return norm(out, 0.4)
+def bow():
+    tt = t_(0.35); x = np.sin(2*np.pi*(180 + 40*np.exp(-tt*20))*tt)*np.exp(-tt*16) + hp(rng.standard_normal(len(tt)), 0.4)*np.exp(-tt*50)*0.6
+    return norm(x, 0.6)
+def reverse_chime():
+    s = note(988, 1.6, 1.2)[::-1]; s2 = note(1480, 1.6, 1.0)[::-1]
+    return norm(s + 0.6*s2, 0.5)
+def unison_steps(n=10, gap=0.42):
+    out = silence(n*gap + 0.3)
+    for k in range(n):
+        s = footstep_grass(); j = int(k*gap*SR); out[j:j+len(s)] += s*1.2
+        s2 = footstep_grass(); j2 = j + int(0.012*SR); out[j2:j2+len(s2)] += s2*0.8
+    return norm(lp(out, 0.4), 0.6)
+def boing(d=0.7):
+    tt = t_(d); f = 150 + 500*(tt/d) ; x = np.sin(2*np.pi*np.cumsum(f)/SR + 6*np.sin(2*np.pi*12*tt)*np.exp(-tt*4))*np.exp(-tt*4)
+    return norm(x, 0.55)
+def roar(d=3.0):
+    tt = t_(d); f = 55 + 25*np.sin(2*np.pi*0.6*tt)
+    x = (np.sign(np.sin(2*np.pi*np.cumsum(f)/SR)) + lp(rng.standard_normal(len(tt)), 0.02)*4)*env(len(tt), 0.4, 1.0)
+    return norm(lp(x, 0.08), 0.85)
+def screech(d=1.4):
+    tt = t_(d); f = 1400 - 600*tt/d + 80*np.sin(2*np.pi*14*tt)
+    return norm(lp(np.sin(2*np.pi*np.cumsum(f)/SR) + 0.3*rng.standard_normal(len(tt)), 0.4)*env(len(tt), 0.08, 0.6), 0.35)
+def groan(d=3.0):
+    tt = t_(d); f = 70 + 15*np.sin(2*np.pi*0.4*tt)
+    x = sum(np.sin(2*np.pi*np.cumsum(f*m)/SR)/m for m in (1, 2.01, 3.03, 4.1))*env(len(tt), 0.5, 1.0)
+    return norm(x, 0.7)
+def static(d=2.0):
+    tt = t_(d); n = hp(rng.standard_normal(len(tt)), 0.3)*(0.5 + 0.5*(np.sin(2*np.pi*3*tt) > 0.2))
+    return norm(n*env(len(tt), 0.05, 0.2), 0.3)
+def crunch():
+    out = crack_sharp(0.5)
+    for i in range(12):
+        tt = t_(0.05); b = hp(rng.standard_normal(len(tt)), 0.4)*np.exp(-tt*80); j = int(rng.uniform(0, 0.4)*SR); out[j:j+len(b)] += b*0.7
+    return norm(out, 0.8)
+def tiny_chimes(d=4.0, n=90):
+    out = silence(d)
+    for i in range(n):
+        s = note(rng.uniform(1500, 3500), 0.4, 0.4)*0.25; j = int(rng.uniform(0, d - 0.45)*SR); out[j:j+len(s)] += s
+    return norm(out, 0.55)
+def breath(d=1.4):
+    tt = t_(d); return norm(lp(rng.standard_normal(len(tt)), 0.15)*np.sin(np.pi*tt/d)**2, 0.3)
+def montage_sfx():
+    parts = [wall_triple(), note(659), rattle(0.8), boing(0.5), saved(), lava_splash(), grab()]
+    out = silence(4.0); t0 = 0.0
+    for p in parts:
+        j = int(t0*SR); k = min(len(p), len(out) - j); out[j:j+k] += p[:k]*0.6; t0 += 0.45
+    return norm(out, 0.6)
+
+LIB.update(glitch=glitch, alarm=alarm, click_place=click_place, win_open=win_open, win_close=win_close, saved=saved, suction=suction,
+           rattle=rattle, skitter=skitter, bow=bow, reverse_chime=reverse_chime, unison_steps=unison_steps, boing=boing, roar=roar,
+           screech=screech, groan=groan, static=static, crunch=crunch, tiny_chimes=tiny_chimes, breath=breath, montage_sfx=montage_sfx)
+
 if __name__=="__main__":
     os.makedirs("sfx",exist_ok=True)
     for k,f in LIB.items(): sf.write(f"sfx/{k}.wav", f().astype(np.float32), SR)

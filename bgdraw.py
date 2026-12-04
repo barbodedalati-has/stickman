@@ -59,5 +59,50 @@ def ice():
     d.rectangle((cx-9*SS, cy-9*SS, cx+9*SS, cy+9*SS), fill=(255, 196, 60))
     return finish(im)
 
+def cursor_cloud(d, x, y, s, col):
+    pts = [(0, 0), (0, 120), (30, 92), (52, 140), (72, 132), (50, 86), (92, 86)]
+    d.polygon([((x + px*s)*SS, (y + py*s)*SS) for px, py in pts], fill=col)
+
+def desktop():
+    im = grad([(0, (96, 84, 168)), (0.55, (70, 150, 170)), (1, (150, 210, 190))]); d = ImageDraw.Draw(im)
+    for layer, (col, base, amp) in enumerate((((80, 140, 150), 560, 70), ((110, 175, 160), 610, 50))):
+        pts = [(0, H)] + [(x, base - amp*math.sin(x/260 + layer) - 20*math.sin(x/90)) for x in range(0, W+20, 20)] + [(W, H)]
+        d.polygon([(px*SS, py*SS) for px, py in pts], fill=col)
+    for x, y, s in ((150, 90, 0.9), (560, 60, 0.7), (980, 110, 1.1), (1240, 50, 0.6)): cursor_cloud(d, x, y, s, (240, 244, 255))
+    return finish(im)
+
+def cave():
+    im = grad([(0, (28, 24, 30)), (0.6, (52, 44, 46)), (1, (70, 60, 58))]); d = ImageDraw.Draw(im)
+    x = 0
+    while x < W:
+        w = rng.uniform(30, 80); h = rng.uniform(40, 170)
+        d.polygon([(x*SS, 0), ((x + w)*SS, 0), ((x + w/2)*SS, h*SS)], fill=(40, 34, 38)); x += w*0.8
+    for i in range(30):
+        cx, cy, r = rng.uniform(0, W), rng.uniform(260, 700), rng.uniform(30, 120)
+        d.ellipse(((cx-r)*SS, (cy-r*0.5)*SS, (cx+r)*SS, (cy+r*0.5)*SS), fill=(48 + rng.integers(0, 12), 42, 44))
+    for i in range(25):   # glowing crystals
+        cx, cy = rng.uniform(0, W), rng.uniform(150, 650); s2 = rng.uniform(4, 9)
+        d.polygon([(cx*SS, (cy - s2*2)*SS), ((cx + s2)*SS, cy*SS), (cx*SS, (cy + s2*2)*SS), ((cx - s2)*SS, cy*SS)], fill=(140, 220, 200))
+    return finish(im)
+
+def grand():
+    im = grad([(0, (120, 160, 230)), (0.6, (250, 200, 160)), (1, (255, 230, 190))]); d = ImageDraw.Draw(im)
+    def castle(x, base, s, col):
+        d.rectangle(((x-60*s)*SS, (base-90*s)*SS, (x+60*s)*SS, base*SS), fill=col)
+        for tx in (-70, 0, 70):
+            d.rectangle(((x+tx*s-18*s)*SS, (base-150*s)*SS, (x+tx*s+18*s)*SS, base*SS), fill=col)
+            for k in range(3): d.rectangle(((x+tx*s-18*s+k*14*s)*SS, (base-162*s)*SS, (x+tx*s-10*s+k*14*s)*SS, (base-150*s)*SS), fill=col)
+    for layer, (col, base, amp) in enumerate((((150, 140, 170), 470, 90), ((120, 120, 140), 540, 60))):
+        pts = [(0, H)] + [(x, base - amp*abs(math.sin(x/300 + layer*2))) for x in range(0, W+20, 20)] + [(W, H)]
+        d.polygon([(px*SS, py*SS) for px, py in pts], fill=col)
+        castle(300 + layer*620, base - 30, 0.9 - layer*0.2, col); castle(1100 - layer*500, base - 50, 0.7, col)
+    for i in range(14):   # village rooftops
+        x = 80 + i*95; b = 600 + 10*math.sin(i)
+        d.rectangle(((x-22)*SS, (b-26)*SS, (x+22)*SS, b*SS), fill=(160, 120, 90))
+        d.polygon([((x-28)*SS, (b-26)*SS), (x*SS, (b-50)*SS), ((x+28)*SS, (b-26)*SS)], fill=(120, 80, 60))
+    return finish(im)
+
 if __name__ == "__main__":
-    for n, f in (("heat", heat), ("lava", lava), ("ice", ice)): f().save(f"bg/{n}.png"); print(n)
+    import sys
+    allbg = {"heat": heat, "lava": lava, "ice": ice, "desktop": desktop, "cave": cave, "grand": grand}
+    for n in (sys.argv[1:] or allbg): allbg[n]().save(f"bg/{n}.png"); print(n)
