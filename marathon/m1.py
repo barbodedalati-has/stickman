@@ -6,7 +6,7 @@ VO = {
  "m1_06": "Red has learned that windows close. Everyone else is about to learn it too.",
  "m1_08": "One episode saved. Hundreds to go.",
 }
-card1 = chapter_card(1, "THE ORIGINAL", "orange")
+card1 = m_card("CHAPTER 1", "THE ORIGINAL", "orange")
 
 def m1_01(t):
     """Orange shoves the ALL EPISODES folder aside, and the desktop opens up into a world."""
@@ -36,7 +36,7 @@ def m1_02(t):
 def m1_03(t):
     """Orange builds a small wooden house, brick by brick."""
     n = int(max(0, t - 0.5)/0.32) + (1 if t > 0.5 else 0)
-    ov = taskbar() + house(700, GROUND, n)
+    ov = taskbar() + m_house(700, GROUND, n)
     place = (t - 0.5) % 0.32 < 0.14 and n < 23
     pose = lerp_pose(M.idle("side", t, seed=0.3), "throw", 0.7 if place else 0.0)
     ov += actor(pose, 560, GROUND, "orange", ground=GROUND)
@@ -44,7 +44,7 @@ def m1_03(t):
 
 def m1_04(t):
     """The others wander in: Green peeks inside, Yellow and the pig, Red at full speed."""
-    ov = taskbar() + house(700, GROUND)
+    ov = taskbar() + m_house(700, GROUND)
     ov += actor(lerp_pose(M.idle("side", t, seed=0.3), "cheer", 0.3*ease(seg(t, 5.5, 6.5))), 560, GROUND, "orange", ground=GROUND, flip=True)
     gp, gx = walker(t, 0.0, -60, 640, 140, seed=0.8)
     if gx >= 640: gp = lerp_pose(M.idle("side", t), "peer", ease(seg(t, 5.0, 5.6)))
@@ -142,7 +142,7 @@ def m1_08(t):
 FOLDERS9 = [(520, 200), (760, 150), (980, 260), (640, 420), (1100, 400), (860, 470)]
 def m1_09(t):
     """Behind them, a black hole spreads across the desktop, eating folders in a perfect circle."""
-    ov = taskbar() + house(1060, GROUND)
+    ov = taskbar() + m_house(1060, GROUND)
     hx, hy = 260, 300; r = lerp(20, 170, ease(seg(t, 0.3, 6.0)))
     for k, (x, y) in enumerate(FOLDERS9):
         u = easein(seg(t, 1.5 + k*0.7, 2.8 + k*0.7)); a = u*5
@@ -173,7 +173,7 @@ def m1_11(t):
         c, r = (k % 4, k // 4) if k < 12 else ((k - 12) % 6 - 1, 3 + (k - 12)//6)
         x0, y0 = 760 - 68 + c*34, GROUND - (r + 1)*34
         u = easein(seg(t, 0.3 + k*0.09, 1.3 + k*0.09))
-        if u < 1: ov += block(lerp(x0, hx, u), lerp(y0, hy, u), "oak" if r < 3 else "stone", size=34*(1 - 0.8*u))
+        if u < 1: ov += mblock(lerp(x0, hx, u), lerp(y0, hy, u), "brick" if r < 3 else "slate", size=34*(1 - 0.8*u))
     spin_slow = 1 - 0.85*ease(seg(t, 3.4, 4.2))
     eye = ease(seg(t, 4.3, 5.0))
     ov = black_hole(hx, hy, 210, t*spin_slow, eye=eye) + ov

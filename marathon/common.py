@@ -197,3 +197,157 @@ def dust(x, y, t, t0, n=14, col="#A9AAB3"):
         a = r.uniform(0, 2*math.pi); sp = r.uniform(40, 140)
         g += f'<rect x="{x + sp*u*math.cos(a):.1f}" y="{y + sp*u*math.sin(a) + 120*u*u:.1f}" width="6" height="6" fill="{col}" opacity="{max(0, 1 - u*1.2):.2f}"/>'
     return g
+
+# ================================================================ THE MARATHON's own look (nothing from Parkour)
+MPAL = {"turf": ("#A6E05B", "#D9A066", "#A8743F"), "basalt": ("#5B4762", "#41324A", "#2A2130"),
+        "court": ("#D8D2B8", "#BDB69A", "#948D70"), "brick": ("#EFE3C4", "#DCCB9F", "#A8925E"), "slate": ("#93A889", "#7A8C6E", "#5B6B52")}
+def mblock(x, y, kind="turf", size=BS, w=None, h=None, alpha=1.0):
+    top, body, edge = MPAL[kind]; bw = w or size; bh = h or size; r = 8 if kind in ("turf", "court") else 4
+    g = (f'<g opacity="{alpha:.3f}"><rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="{r}" fill="{body}"/>'
+         f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{min(bh, size*0.3):.1f}" rx="{r}" fill="{top}"/>')
+    if kind == "brick":
+        for k in range(1, 3): g += f'<line x1="{x+3:.1f}" y1="{y + k*bh/3:.1f}" x2="{x+bw-3:.1f}" y2="{y + k*bh/3:.1f}" stroke="{edge}" stroke-width="2" opacity="0.6"/>'
+    return g + f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="{r}" fill="none" stroke="{edge}" stroke-width="2"/></g>'
+
+def mground(x0, x1, top=GROUND, kind="turf"):
+    """A continuous rounded ground strip (not a grid of blocks)."""
+    a, b, e = MPAL[kind]
+    return (f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{H - top + 20}" fill="{b}"/>'
+            f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="16" rx="8" fill="{a}"/>'
+            f'<line x1="{x0}" y1="{top + 16}" x2="{x1}" y2="{top + 16}" stroke="{e}" stroke-width="3"/>')
+
+def note_pad(x, y, col, glow=0.0, alpha=1.0, r=30):
+    """A round chime pad that rings when stepped on (The Marathon's take on musical blocks)."""
+    g = f'<g opacity="{alpha:.3f}">'
+    if glow > 0: g += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 16*glow:.1f}" fill="{col}" opacity="{0.35*glow:.2f}"/>'
+    g += (f'<ellipse cx="{x:.1f}" cy="{y + 6:.1f}" rx="{r:.1f}" ry="{r*0.45:.1f}" fill="#2B2A36"/>'
+          f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r:.1f}" ry="{r*0.45:.1f}" fill="{col}"/>'
+          f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r*0.55:.1f}" ry="{r*0.22:.1f}" fill="#FFFFFF" opacity="{0.35 + 0.5*glow:.2f}"/>')
+    return g + '</g>'
+PAD_COLS = ["#FF6FB5", "#FFB347", "#FFE45C", "#7BE07B", "#58D5FF", "#A88BFF", "#FF8FD1"]
+
+# ---------------------------------------------------------------- magma world with basalt tiles
+MAGMA = 610; TILES = [300, 440, 580, 720, 860, 1000]; TCAP = 14
+TLEAVE = {}
+def magma_sea(t, top=MAGMA):
+    pts = " ".join(f"{x:.0f},{top + 5*math.sin(x/55 + t*1.8) + 3*math.sin(x/19 - t*2.7):.1f}" for x in range(-20, 1320, 20))
+    g = (f'<polygon points="-20,{H+20} {pts} 1320,{H+20}" fill="#B42E8C"/>'
+         f'<polyline points="{pts}" fill="none" stroke="#FF8FE0" stroke-width="5" opacity="0.9"/>')
+    for i in range(12):
+        ph = (t*0.5 + i*0.41) % 1.0; bx = (i*113 + 60) % 1280; by = top + 34 + (i*41) % 70
+        g += f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{3 + 9*ph:.1f}" fill="#FF8FE0" opacity="{(1-ph)*0.7:.2f}"/>'
+    return g
+
+def tile_y(i, t, stepped, rate=30):
+    """Tiles only dip (at most TCAP) while occupied; they sink once their last rider has left."""
+    ts = stepped.get(i); bob = 2*math.sin(t*2.1 + i)
+    if ts is None or t < ts + 0.25: return GROUND + bob
+    dip = lambda tt: min(TCAP, rate*(tt - ts - 0.25))
+    lv = TLEAVE.get(i)
+    if lv is None or t < lv: return GROUND + dip(t)
+    return GROUND + dip(lv) + 70*(t - lv) + 90*(t - lv)**2
+
+def hex_tile(x, y, alpha=1.0):
+    w, h = 50, 22
+    pts = f"{x-w},{y+h/2} {x-w*0.6},{y-0.0} {x+w*0.6},{y-0.0} {x+w},{y+h/2} {x+w*0.6},{y+h} {x-w*0.6},{y+h}"
+    return (f'<g opacity="{alpha:.2f}"><polygon points="{pts}" fill="#5B4762" stroke="#2A2130" stroke-width="3"/>'
+            f'<rect x="{x-w*0.6:.1f}" y="{y+h:.1f}" width="{w*1.2:.1f}" height="50" fill="#41324A"/></g>')
+
+def tiles(t, stepped, rate=30, only=None):
+    g = ""
+    for i, x in enumerate(TILES):
+        if only is not None and i not in only: continue
+        y = tile_y(i, t, stepped, rate)
+        if y < MAGMA + 40: g += hex_tile(x, y)
+    return g
+
+def ledges():
+    return mground(-40, 200, kind="basalt") + mground(1100, 1320, kind="basalt")
+
+def magma_scene(t, stepped=None, leave=None, only=None):
+    TLEAVE.clear(); TLEAVE.update(leave or {})
+    return tiles(t, stepped or {}, only=only) + magma_sea(t) + ledges()
+
+def tplan(paths):
+    st = {}; lv = {}
+    for t0, path, hop, rest in paths:
+        tt = t0
+        for a, b in zip(path, path[1:]):
+            if a in TILES: lv[TILES.index(a)] = max(lv.get(TILES.index(a), -1e9), tt + 0.06)
+            if b in TILES: st[TILES.index(b)] = min(st.get(TILES.index(b), 1e9), tt + 0.06 + hop)
+            tt += 0.06 + hop + rest
+    TLEAVE.clear(); TLEAVE.update(lv); return st
+
+def thopper(t, t0, path, hop, rest, height, stepped, rate=30):
+    def sy(x, tt): return tile_y(TILES.index(x), tt, stepped, rate) if x in TILES else GROUND
+    tt = t0
+    if t < t0: return M.idle("side", t, seed=t0), path[0], sy(path[0], t), GROUND
+    for a, b in zip(path, path[1:]):
+        j = M.jump(t, tt, a, b, sy(a, tt), sy(b, tt + 0.06 + hop), air=hop, height=height, wind=0.06, settle=rest)
+        if j:
+            pose, x, y = j
+            return pose, x, y, (sy(b, t) if abs(x - b) < 50 else (sy(a, t) if abs(x - a) < 50 else None))
+        tt += 0.06 + hop + rest
+    return M.idle("side", t), path[-1], sy(path[-1], t), sy(path[-1], t)
+
+# ---------------------------------------------------------------- house, chapter cards, pile, credits
+def m_house(x, base, n_visible=99):
+    walls = [(c, r) for r in range(3) for c in range(4)]; roof = [(c, 3) for c in range(-1, 5)] + [(c, 4) for c in range(0, 4)] + [(c, 5) for c in range(1, 3)]
+    g = ""; b = 34
+    for k, (c, r) in enumerate(walls + roof):
+        if k >= n_visible: break
+        g += mblock(x - 2*b + c*b, base - (r + 1)*b, "brick" if r < 3 else "slate", size=b)
+    if n_visible >= len(walls):
+        g += f'<rect x="{x-12}" y="{base-50}" width="24" height="50" rx="10" fill="#6A5A48"/><rect x="{x+28}" y="{base-80}" width="22" height="22" fill="#FFF3C4"/>'
+    return g
+
+def m_card(label, title, who="orange"):
+    """Chapter card: a desktop window that opens, with the chapter title as its file name."""
+    def fn(t):
+        o = ease(seg(t, 0.2, 0.7))*(1 - seg(t, 4.3, 4.9)); w, h = 760*o + 40, 300*o + 20; x, y = W/2 - w/2, H/2 - h/2
+        ov = (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="14" fill="#1C1E28" stroke="#5A6070" stroke-width="3"/>'
+              f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="34" rx="14" fill="#3B3F4C"/>')
+        for k, c in enumerate(("#F2C200", "#2DB84C", "#9AA0AD")): ov += f'<circle cx="{x + 22 + k*22:.1f}" cy="{y + 17:.1f}" r="7" fill="{c}" opacity="{o:.2f}"/>'
+        ov += svg_text(W/2, H/2 - 30, label, 28, "#9AA0AD", opacity=o, weight="normal") + svg_text(W/2, H/2 + 40, title, 62, opacity=o)
+        ov += file_icon(W/2 - 330, H/2 + 10, 1.0, "saved" if t > 2.0 else "plain", alpha=o, glow=0.5*o)
+        ov += glitch_bars(t, 0.6*math.exp(-t*3))
+        x2 = -80 + 300*t
+        ov += actor(M.run_at(x2 + 80, 0.45), x2, H - 70, who, scale=0.45)
+        return compose(None, ov, black=True)
+    return fn
+
+MPILE = [("red", 620, 0, True, 3), ("green", 690, 14, False, -5), ("purple", 580, 26, False, 6), ("yellow", 655, 40, True, -3),
+         ("blue", 610, 54, False, 4), ("orange", 660, 68, True, -2)]
+def m_pile(t, t_land=0.3, scale=SC):
+    """Everyone dogpiles next to the folder; Red ends up at the very bottom."""
+    g = ""
+    for k, (who, x, h, up, tilt) in enumerate(MPILE):
+        tl = t_land + k*0.16; fy = GROUND - h
+        if t < tl:
+            u = clamp(1 - (tl - t)/0.8); y = lerp(-220, fy - 90*scale, u*u)
+            g += actor("fall", x, y + 110*scale, who, scale=scale, rot=(-90 if up else 90)*u)
+        else: g += lying(x, fy, who, scale=scale, face_up=up, pose="fall" if who != "red" else "side", tilt=tilt)
+    return g
+
+def m_credits(dur):
+    """End credits as a file browser: each cast member is a saved file."""
+    names = [("orange", "Orange"), ("green", "Green"), ("yellow", "Yellow"), ("red", "Red"), ("purple", "Purple"), ("blue", "Blue")]
+    def fn(t):
+        ov = (f'<rect x="140" y="70" width="1000" height="560" rx="16" fill="#1C1E28" stroke="#5A6070" stroke-width="3"/>'
+              f'<rect x="140" y="70" width="1000" height="40" rx="16" fill="#3B3F4C"/>' + svg_text(640, 98, "ALL EPISODES / The Marathon / cast", 20, "#BFC4D0", weight="normal"))
+        for k, (who, label) in enumerate(names):
+            tk = 0.6 + k*0.5; a = ease(seg(t, tk, tk + 0.3))
+            x = 260 + (k % 3)*380; y = 230 + (k // 3)*190
+            ov += file_icon(x - 60, y, 1.1, "saved", alpha=a, glow=0.4*a)
+            ov += actor(M.idle(lerp_pose("front", "wave", 0.5 + 0.5*math.sin(t*4 + k)), t, seed=k), x + 40, y + 60, who, scale=0.42) if a > 0.5 else ""
+            ov += svg_text(x - 10, y + 80, label, 26, opacity=a)
+        pa = ease(seg(t, 4.0, 4.4))
+        ov += pig(640, 600, t, 0.6) + svg_text(760, 594, "and the pig", 22, "#BFC4D0", opacity=pa, weight="normal") if pa > 0 else ""
+        e = ease(seg(t, 7.0, 7.6))
+        if e > 0:
+            ov += f'<rect width="{W}" height="{H}" fill="#05050A" opacity="{0.85*e:.2f}"/>'
+            ov += svg_text(640, 330, "No pigs were harmed.", 34, "#BFBFBF", opacity=e, weight="normal")
+            ov += svg_text(640, 380, "No episodes were lost.", 34, "#BFBFBF", opacity=ease(seg(t, 8.0, 8.6)), weight="normal")
+            ov += svg_text(640, 470, "THE END", 60, opacity=ease(seg(t, 9.5, 10.2)))
+        return compose(None, ov, black=True, fade=1 - seg(t, dur - 1.0, dur))
+    return fn

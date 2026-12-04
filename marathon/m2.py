@@ -6,7 +6,7 @@ VO = {
  "m2_08": "Sound as a path. They've done it before.",
  "m2_12": "It's not just erasing episodes. It's replacing the people in them.",
 }
-card2 = chapter_card(2, "SEASON ONE", "green")
+card2 = m_card("CHAPTER 2", "SEASON ONE", "green")
 CAST = ["orange", "green", "yellow", "red", "purple", "blue"]
 
 def m2_01(t):
@@ -30,14 +30,14 @@ def cave_mouth(x, y, r):
 
 def m2_02(t):
     """A blocky landscape. The rail track winds into a dark cave."""
-    ov = platform(-64, 1344, top=GROUND + 20)
+    ov = mground(-40, 1320, GROUND + 20, "turf")
     ov += cave_mouth(1080, 470, 110) + rails([(x, 520 - 0.06*(x - 300)) for x in range(-40, 1100, 20)])
     ov += cart(400, 520 - 0.06*100)
     for i, who in enumerate(CAST):
         p = lerp_pose(M.idle("side", t, seed=i), "peer", 0.3*ease(seg(t, 3.0, 4.0)))
         ov += actor(p, 120 + i*42, GROUND + 20, who, ground=GROUND + 20, scale=SC*0.9)
         if who == "yellow": ov += shoulder_pig(p, 120 + i*42, GROUND + 20, SC*0.9)
-    return compose("c1_gaps", ov, zoom=1.0 + 0.06*seg(t, 0, 8), cx=640, cy=400, flash=1 - seg(t, 0, 0.5))
+    return compose("meadow", ov, zoom=1.0 + 0.06*seg(t, 0, 8), cx=640, cy=400, flash=1 - seg(t, 0, 0.5))
 
 def riders(x, y, ang, t, arms_up=0.0, scale=0.7):
     """The cast squeezed into a cart: upper bodies above the rim."""
@@ -107,24 +107,24 @@ def m2_06(t):
 
 def m2_07(t):
     """Out of the cave and into daylight."""
-    ov = platform(-64, 1344, top=GROUND + 20) + rails([(x, 520) for x in range(-40, 1320, 20)])
+    ov = mground(-40, 1320, GROUND + 20, "turf") + rails([(x, 520) for x in range(-40, 1320, 20)])
     ov += cave_mouth(120, 470, 110)
     x = 160 + 190*t; ov += riders(x, 516, 0, t, arms_up=ease(seg(t, 1.5, 2.2)))
-    return compose("c1_gaps", ov, zoom=1.1, cx=clamp(x + 100, 400, 900), cy=400, flash=0.6*(1 - seg(t, 0, 0.6)))
+    return compose("meadow", ov, zoom=1.1, cx=clamp(x + 100, 400, 900), cy=400, flash=0.6*(1 - seg(t, 0, 0.6)))
 
 WALL = [(820 + c*66, 210 + r*66) for r in range(4) for c in range(5)]
-BR = [(320 + i*70, GROUND - 4) for i in range(8)]
+BR = [(320 + i*70, GROUND - 32) for i in range(8)]
 def m2_08(t):
     """A wall of note blocks. Purple taps a rhythm, they stomp in time, and the notes fly out to build a bridge."""
-    ov = platform(-64, 300) + platform(900, 1344)
+    ov = mground(-40, 300, GROUND, "turf") + mground(900, 1320, GROUND, "turf")
     for k, (x, y) in enumerate(WALL):
         fly = k < 8 and t > 3.0 + k*0.32
         if fly:
             u = ease(seg(t, 3.0 + k*0.32, 3.4 + k*0.32)); bx, by = BR[k]
-            ov += note_block(lerp(x, bx, u), lerp(y, by, u), NOTE_COLS[k % 7], 1 - u)
+            ov += note_pad(lerp(x, bx, u) + 32, lerp(y, by, u) + 32, PAD_COLS[k % 7], 1 - u)
         else:
             beat = math.exp(-((t*2.1) % 1)*6) if 0.8 < t < 3.0 and k % 3 == int(t*2.1) % 3 else 0
-            ov += note_block(x, y, NOTE_COLS[k % 7], beat)
+            ov += note_pad(x + 32, y + 32, PAD_COLS[k % 7], beat)
     for i, who in enumerate(CAST):
         stomp = abs(math.sin(math.pi*t*2.1)) if 0.8 < t < 3.0 else 0
         if who == "purple": p = lerp_pose(M.idle("side", t, seed=i), "point", 0.6 + 0.4*stomp*(t < 3.0))
@@ -134,13 +134,13 @@ def m2_08(t):
         y = GROUND
         ov += actor(p, x, y, who, ground=GROUND if x < 300 or x > 900 else GROUND)
         if who == "yellow": ov += shoulder_pig(p, x, y, SC)
-    return compose("c1_gaps", ov, zoom=1.0)
+    return compose("meadow", ov, zoom=1.0)
 
 def m2_09(t):
     """The pig does parkour between floating blocks. Yellow catches it at every gap."""
     blocks = [(260 + i*170, 420 - 40*(i % 2)) for i in range(6)]
-    ov = platform(-64, 1344, top=GROUND + 20)
-    for x, y in blocks: ov += block(x - 32, y, "grass")
+    ov = mground(-40, 1320, GROUND + 20, "turf")
+    for x, y in blocks: ov += mblock(x - 32, y, "turf")
     tt = 0.4; px, py, prot = blocks[0][0], blocks[0][1], 0
     for k, (a, b) in enumerate(zip(blocks, blocks[1:])):
         aa = arc(t, tt, tt + 0.6, a, b, 90)
@@ -153,11 +153,11 @@ def m2_09(t):
     ov += actor(yp, yx, GROUND + 20, "yellow", ground=GROUND + 20)
     for i, who in enumerate(["orange", "green", "red", "purple", "blue"]):
         ov += actor(M.idle("side", t, seed=i), 1180 + (i % 3)*30 - 60*(i//3), GROUND + 20, who, ground=GROUND + 20, flip=True, scale=SC*0.85)
-    return compose("c1_gaps", ov, zoom=1.05, cx=clamp(px, 450, 830), cy=400)
+    return compose("meadow", ov, zoom=1.05, cx=clamp(px, 450, 830), cy=400)
 
 def m2_10(t):
     """Fourteen files line up in the sky and lock in, one after another."""
-    ov = platform(-64, 1344, top=GROUND + 20)
+    ov = mground(-40, 1320, GROUND + 20, "turf")
     for k in range(14):
         x = 120 + k*80; y = 170 + 40*math.sin(k*0.7)
         tk = 0.6 + k*0.3; st = "saved" if t > tk else "plain"
@@ -166,12 +166,12 @@ def m2_10(t):
         p = lerp_pose(M.idle("side", t, seed=i), M.idle("cheer", t, seed=i), ease(seg(t, 5.0, 5.4)))
         ov += actor(p, 380 + i*90, GROUND + 20, who, ground=GROUND + 20)
         if who == "yellow": ov += shoulder_pig(p, 380 + i*90, GROUND + 20, SC)
-    return compose("c1_gaps", ov, zoom=1.0)
+    return compose("meadow", ov, zoom=1.0)
 
 def m2_11(t):
     """The glitch returns. Gray, hollow duplicates step out of the dark."""
     dark = ease(seg(t, 0.3, 1.5))
-    ov = platform(-64, 1344, top=GROUND + 20)
+    ov = mground(-40, 1320, GROUND + 20, "turf")
     ov += f'<rect width="{W}" height="{H}" fill="#06040A" opacity="{0.55*dark:.2f}"/>'
     tear = 160*ease(seg(t, 0.8, 2.0))
     ov += f'<ellipse cx="300" cy="380" rx="{tear*0.7:.1f}" ry="{tear*1.4:.1f}" fill="#000"/>' + glitch_bars(t, 0.7*dark)
@@ -184,15 +184,15 @@ def m2_11(t):
         p = lerp_pose(M.idle("side", t, seed=i), "recoil", 0.6*ease(seg(t, 2.4, 3.0)))
         ov += actor(p, 820 + i*70, GROUND + 20, who, ground=GROUND + 20, flip=True)
         if who == "yellow": ov += shoulder_pig(p, 820 + i*70, GROUND + 20, SC, flip=True)
-    return compose("c1_gaps", ov, zoom=1.0)
+    return compose("meadow", ov, zoom=1.0)
 
 def m2_12(t):
     """The duplicates stop. Waiting."""
-    ov = platform(-64, 1344, top=GROUND + 20) + f'<rect width="{W}" height="{H}" fill="#06040A" opacity="0.55"/>'
+    ov = mground(-40, 1320, GROUND + 20, "turf") + f'<rect width="{W}" height="{H}" fill="#06040A" opacity="0.55"/>'
     for i in range(6):
         ov += ghost(M.idle("side", t, seed=i, amount=0.3), 540 - i*55, GROUND + 20, ground=GROUND + 20, t=t)
     ov += glitch_bars(t, 0.3)
-    return compose("c1_gaps", ov, zoom=lerp(1.6, 1.9, seg(t, 0, 6)), cx=430, cy=440, fade=1 - seg(t, 5.4, 6.0))
+    return compose("meadow", ov, zoom=lerp(1.6, 1.9, seg(t, 0, 6)), cx=430, cy=440, fade=1 - seg(t, 5.4, 6.0))
 
 SHOTS = [
  ("card2", 5.0, card2, [(0.3, "sfx/footsteps.wav", .2)]),

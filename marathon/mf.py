@@ -1,13 +1,11 @@
 """THE MARATHON - Finale: THE LAST EPISODE."""
 from marathon.common import *
-import importlib
-FIN = importlib.import_module("fin.shots")
 VO = {
  "mf_01": "If they can't replay a past episode, they have to make a new one. Right now.",
  "mf_04": "Every episode is a memory. And the glitch can't delete what they refuse to forget.",
  "mf_09": "They didn't just save the episodes. They made one more.",
 }
-card5 = chapter_card(None, "THE LAST EPISODE", "purple")
+card5 = m_card("FINALE", "THE LAST EPISODE", "purple")
 ORDER = [("orange", 420), ("green", 360), ("yellow", 300), ("red", 240), ("purple", 180), ("blue", 120)]
 FLOOR = GROUND
 
@@ -58,7 +56,7 @@ def mf_03(t):
     shake = 8*math.exp(-(t - hit)*8)*math.sin(t*70) if t > hit else 0
     return compose(None, ov, black=True, zoom=1.0, cx=640 + shake)
 
-SCENES = ["desktop", "c1_start", "cave", "lava", "grand", "ice", "c1_void", "c1_gaps"]
+SCENES = ["desktop", "meadow", "cave", "nether", "grand", "desktop", "meadow", "nether"]
 def ring_of_scenes(t, n=8, cx=300, cy=FLOOR - 120, form=1.0, bright=0.5):
     g = ""
     for k, name in enumerate(SCENES[:n]):
@@ -137,33 +135,15 @@ def mf_09(t):
     return compose("desktop", ov, zoom=1.0, flash=1 - seg(t, 0, 0.8))
 
 def mf_10(t):
-    """A happy pile on the taskbar. The pig oinks. Red, at the bottom, gives a thumbs-up."""
-    ov = taskbar() + FIN.heap(t, 0.3, exclude=("blue",))
-    if t > 1.4:
-        ov += FIN.lying(650, GROUND - 74, "blue", face_up=False, pose="fall", tilt=2)
-        ov += pig(650, GROUND - 98, t, 0.5)
-    else:
-        u = clamp((t - 1.05)/0.35); ov += actor("fall", 650, lerp(-200, GROUND - 74 - 90, u*u) + 110*SC, "blue", rot=90*u) if t > 1.05 else ""
-    ov += thumbs_up(588, GROUND - 6, SC*1.25, "#E0262B", ease(seg(t, 2.6, 3.1)))
-    return compose("desktop", ov, zoom=1.35, cx=640, cy=470, fade=1 - seg(t, 4.2, 4.3))
+    """A happy dogpile beside the folder. The pig oinks from the top. Red, at the very bottom, gives a thumbs-up."""
+    ov = taskbar() + folder(980, GROUND - 46, 1.3, "ALL EPISODES", glow=0.5) + m_pile(t, 0.3)
+    if t > 1.3: ov += pig(664, GROUND - 92, t, 0.5)
+    ov += thumbs_up(560, GROUND + 2, SC*1.25, "#E0262B", ease(seg(t, 2.6, 3.1)))
+    return compose("desktop", ov, zoom=1.35, cx=680, cy=470, fade=1 - seg(t, 4.2, 4.3))
 
-def end_card(t):
-    return card([("THE MARATHON", 84, 0)], u=seg(t, 0.3, 1.2))
+end_card = m_card("ALL EPISODES  /  NEW FILE", "THE MARATHON", "orange")
 
-CRED = [("THE MARATHON", 44, None), ("", 20, None), ("STARRING", 24, None), ("ORANGE", 34, 1), ("GREEN", 34, 1), ("YELLOW", 34, 1),
-        ("RED", 34, 1), ("PURPLE", 34, 1), ("BLUE", 34, 1), ("AND THE PIG", 34, 1), ("", 20, None), ("__cast__", 150, None),
-        ("No pigs were harmed.", 30, None), ("No episodes were lost.", 30, None), ("", 60, None), ("THE END", 52, None)]
-def credits(t):
-    ov = ""; y = H + 40 - 62*t
-    for text, size, _ in CRED:
-        if -200 < y < H + 200:
-            if text == "__cast__":
-                for k, c in enumerate(["orange", "green", "yellow", "red", "purple", "blue"]):
-                    ov += actor(M.idle(lerp_pose("front", "wave", 0.5 + 0.5*math.sin(t*5 + k)), t, seed=k), W/2 - 250 + k*90, y + 110, c, scale=0.45)
-                ov += pig(W/2 + 300, y + 110, t, 0.6)
-            else: ov += svg_text(W/2, y, text, size, "#FFD65A" if size >= 34 else "#BFBFBF", weight="bold" if size >= 30 else "normal")
-        y += size + 26
-    return compose(None, ov, black=True, fade=1 - seg(t, 19.0, 20.0))
+credits = m_credits(15.0)
 
 SHOTS = [
  ("card5", 5.0, card5, [(0.3, "sfx/footsteps.wav", .2)]),
@@ -179,5 +159,5 @@ SHOTS = [
  ("mf_09", 8.0, mf_09, [(0.4 + k*0.12, "sfx/tiny_note.wav", .2) for k in range(12)] + [(2.6, "sfx/saved.wav", .7), (3.6, vo("mf", "mf_09"), 1.0)]),
  ("mf_10", 5.0, mf_10, [(0.6, "sfx/snow_thud.wav", .4), (1.4, "sfx/snow_thud.wav", .35), (2.0, "sfx/oink_proud.wav", .7), (3.6, "sfx/record_scratch.wav", .7)]),
  ("mf_end", 5.0, end_card, []),
- ("credits", 20.0, credits, [(0.0, "sfx/note_c4.wav", .3), (0.5, "sfx/note_e5.wav", .25), (1.0, "sfx/note_g5.wav", .25), (18.5, "sfx/oink_proud.wav", .45)]),
+ ("credits", 15.0, credits, [(0.6 + k*0.5, "sfx/saved.wav", .15) for k in range(6)] + [(4.0, "sfx/oink_small.wav", .5), (9.5, "sfx/bass_hit.wav", .4)]),
 ]

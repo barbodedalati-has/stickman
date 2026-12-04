@@ -1,25 +1,92 @@
 """THE MARATHON - Chapter 4: SEASON THREE."""
 from marathon.common import *
-import importlib
-C5 = importlib.import_module("ch5.shots")
 VO = {
  "m4_01": "Nobody gets left behind. Not even in a marathon.",
  "m4_04": "Season three. The biggest cast. The biggest world. And the glitch has learned to build.",
  "m4_07": "Every move they've ever made is a weapon. They just have to remember them all at once.",
  "m4_11": "One file left. And they've already used up every idea they had.",
 }
-card4 = chapter_card(4, "SEASON THREE", "yellow")
+card4 = m_card("CHAPTER 4", "SEASON THREE", "yellow")
 CAST = ["orange", "green", "yellow", "red", "purple", "blue"]
 
 def with_giant(fn, t, rise=1.0):
     """Reuse the lava rescue, with the giant looming behind."""
     return fn(t)
 
-def m4_01(t): return C5.c5_01(t)      # Yellow dives; Orange grabs the ankle; Green grabs Orange
-def m4_02(t): return C5.c5_02(t)      # got it - hauled back as the slab goes under
-def m4_03(t): return C5.c5_03(t)      # a panting pile; the pig licks Yellow's face
+# ---- the rescue, staged down a cavern cliff: a chain of upside-down friends hanging toward the pig
+CLIFF = 250; EDGE = 560; PIGX = 640; PGY = 662; MTOP = 700   # deeper drop: the chain never reaches the magma
+def upside(x, feet_y, who, pose="reach", sway=0.0):
+    """Hang head-down with the feet at (x, feet_y)."""
+    return actor(pose, x, feet_y + 220*SC, who, rot=180 + sway)
 
-def grand_ground(): return platform(-64, 1344, top=GROUND + 30)
+def rescue_scene(t, lift=0.0, pig_gone=False, tile_t=0.0):
+    ov = f'<rect x="-40" y="{CLIFF}" width="{EDGE + 40}" height="{H}" fill="#41324A"/>' + mground(-40, EDGE, CLIFF, "basalt")
+    if not pig_gone:
+        ty = PGY + min(TCAP, 2.2*tile_t)
+        ov += hex_tile(PIGX, ty)
+    return ov
+
+def m4_01(t):
+    """Yellow dives head-first off the cliff for the pig. Orange grabs Yellow's ankle. Green grabs Orange."""
+    ov = rescue_scene(t, tile_t=t)
+    ov += pig(PIGX, PGY + min(TCAP, 2.2*t), t, 0.75) + magma_sea(t, MTOP)
+    for i, (who, x) in enumerate([("red", 160), ("purple", 230), ("blue", 300)]):
+        ov += actor(lerp_pose(M.idle("side", t, seed=i), "recoil", 0.45*ease(seg(t, 0.7, 1.1))), x, CLIFF, who, ground=CLIFF)
+    sway = 4*math.sin(t*2.3)
+    # Green: lies flat at the edge, arms over
+    if t < 1.3: ov += actor(M.idle("side", t, seed=0.8), 420, CLIFF, "green", ground=CLIFF)
+    else: ov += lying(EDGE - 60, CLIFF - 2, "green", face_up=False, pose="reach", tilt=-4*ease(seg(t, 1.3, 1.7)))
+    # Orange: drops over the edge head-first, feet held by Green
+    if t < 0.95: ov += actor(M.idle("side", t, seed=0.3), 480, CLIFF, "orange", ground=CLIFF)
+    else:
+        u = ease(seg(t, 0.95, 1.35)); ov += actor("reach", lerp(480, EDGE + 18, u), lerp(CLIFF, CLIFF + 220*SC, u), "orange", rot=180*u + sway*u)
+    # Yellow: dives first, ankle caught by Orange
+    yfeet = CLIFF + 196
+    if t < 0.55: ov += actor(lerp_pose(M.idle("side", t, seed=0.9), "peer", ease(seg(t, 0.1, 0.5))), 530, CLIFF, "yellow", ground=CLIFF)
+    else:
+        u = ease(seg(t, 0.55, 1.15)); ov += actor(lerp_pose("launch", "reach", u), lerp(530, EDGE + 40, u), lerp(CLIFF, yfeet + 220*SC, u), "yellow", rot=180*u + 1.5*sway*u)
+    return compose("nether", ov, zoom=1.0, fade=seg(t, 0, 0.3))
+
+def m4_02(t):
+    """Fingers close around the pig an instant before the tile vanishes. The chain hauls both of them up."""
+    up = ease(seg(t, 0.6, 1.7)); dy = -330*up; sway = 4*math.sin(t*2.3)
+    ov = rescue_scene(t, pig_gone=t > 0.5, tile_t=6)
+    if 0.5 <= t < 1.3: ov += hex_tile(PIGX, PGY + TCAP + 70*(t - 0.5) + 160*(t - 0.5)**2)
+    ov += magma_sea(t, MTOP)
+    if t < 1.75:
+        ov += lying(EDGE - 60 - 40*up, CLIFF - 2, "green", face_up=False, pose="reach")
+        ov += actor("reach", EDGE + 18, CLIFF + 220*SC + dy*0.55, "orange", rot=180 + sway)
+        yb = CLIFF + 196 + 220*SC + dy
+        ov += actor("reach", EDGE + 40, yb, "yellow", rot=180 + 1.5*sway)
+        px, py = (PIGX, PGY + TCAP) if t < 0.35 else (EDGE + 46, yb + 120*SC + 40)
+        ov += pig(px, py, t, 0.75, rot=0 if t < 0.35 else 160)
+    else:   # flopped onto the cliff top
+        for i, (who, x, up_) in enumerate([("green", 300, True), ("orange", 420, False), ("yellow", 520, True)]):
+            ov += lying(x, CLIFF, who, face_up=up_, tilt=3*math.sin(t*6 + i))
+        ov += pig(480, CLIFF - 30, t, 0.6)
+    for i, (who, x) in enumerate([("red", 160), ("purple", 230), ("blue", 300)]):
+        pose = lerp_pose(M.idle("side", t, seed=i), "pull", 0.6) if t < 1.75 else lerp_pose(M.idle("side", t, seed=i), "cheer", 0.5*ease(seg(t, 1.9, 2.3)))
+        ov += actor(pose, x + 120 if t < 1.75 else x + 520, CLIFF, who, ground=CLIFF, flip=t >= 1.75)
+    if 0.45 < t < 1.2:
+        u = (t - 0.45)/0.75
+        for k in range(6):
+            a = -math.pi/2 + (k - 2.5)*0.35; r = 60*u
+            ov += f'<circle cx="{PIGX + r*math.cos(a):.1f}" cy="{MTOP + r*math.sin(a) + 100*u*u:.1f}" r="{6*(1-u)+2:.1f}" fill="#FF8FE0"/>'
+    return compose("nether", ov, zoom=1.0 + 0.15*seg(t, 1.6, 2.4), cx=470, cy=360 - 60*seg(t, 1.6, 2.4))
+
+def m4_03(t):
+    """A breathless tangle on the cliff top. The pig licks Yellow's face."""
+    CL = GROUND
+    ov = mground(-40, 1320, CL, "basalt")
+    ov += lying(380, CL, "green", tilt=3*math.sin(t*6)) + lying(500, CL, "orange", face_up=False, tilt=3*math.sin(t*6 + 1))
+    ov += actor(M.idle("floor_sit", t, seed=0.9, amount=2.0), 620, CL, "yellow", ground=CL)
+    lick = max(0, math.sin(math.pi*seg(t, 1.0, 1.4))) + max(0, math.sin(math.pi*seg(t, 1.6, 2.0)))
+    ov += pig(612 + 10*lick, CL - 95 + 4*lick, t, 0.55, flip=True, rot=-10*lick)
+    for i, (who, x, rest) in enumerate([("red", 780, "winded"), ("purple", 870, "floor_sit"), ("blue", 960, "winded")]):
+        ov += actor(M.idle(rest, t, seed=i, amount=2.2), x, CL, who, ground=CL, flip=True)
+    return compose("nether", ov, zoom=1.3, cx=650, cy=470, fade=1 - seg(t, 4.4, 5.0))
+
+def grand_ground(): return mground(-40, 1320, GROUND + 30, "court")
 
 def m4_04(t):
     """They look up at season three: castles, villages, mobs... and a dark shape in the sky."""
@@ -59,7 +126,7 @@ def m4_06(t):
 def m4_07(t):
     """Close on the giant: its patches flicker with half-remembered scenes."""
     ov = giant(640, GROUND + 380, 3.2, M.idle("front", t, amount=1.5), t)
-    for k, name in enumerate(["desktop", "c1_start", "lava", "cave", "ice", "c1_void"]):
+    for k, name in enumerate(["desktop", "meadow", "nether", "cave", "desktop", "meadow"]):
         a = k*1.05 + t*0.25; fl = 0.5 + 0.5*math.sin(t*5 + k*2)
         ov += scene_frame(640 + 260*math.cos(a), 260 + 120*math.sin(a), 150, 84, name, alpha=0.4 + 0.5*fl)
     return compose("grand", ov, zoom=1.0, tint=("#000000", 0.25))
@@ -69,7 +136,7 @@ def m4_08(t):
     """They fight back with every move from every season."""
     ov = grand_ground()
     for x, n in WALLS:
-        for k in range(n): ov += block(x, GROUND + 30 - (k + 1)*BS, "oak")
+        for k in range(n): ov += mblock(x, GROUND + 30 - (k + 1)*BS, "court")
     ov += giant(1080, GROUND + 30, 2.4, M.idle("front", t, amount=1.6), t)
     # Orange: wall run up between the walls
     plants = [((520 - 44, GROUND - 60 + 71), False), ((444 + 44, GROUND - 150 + 71), True), ((520 - 44, GROUND - 240 + 71), False)]
@@ -87,7 +154,7 @@ def m4_08(t):
     # Purple: note-block rhythm
     for k in range(4):
         hit = (t*2.2) % 4
-        ov += note_block(640 + k*70, GROUND - 34, NOTE_COLS[k], math.exp(-abs(hit - k)*4))
+        ov += note_pad(672 + k*70, GROUND - 2, PAD_COLS[k], math.exp(-abs(hit - k)*4))
     ov += actor(lerp_pose(M.idle("side", t), "land", 0.4*abs(math.sin(math.pi*t*2.2))), 700 + 70*(int(t*2.2) % 4), GROUND - 34, "purple")
     # Yellow: swings on a rope like a web line
     ang = 50*math.sin(t*2.0); ax, ay = 860, 120; L2 = 300
@@ -95,7 +162,7 @@ def m4_08(t):
     ov += f'<line x1="{ax}" y1="{ay}" x2="{yx:.1f}" y2="{yy - 230*SC:.1f}" stroke="#E4E7EE" stroke-width="3"/>' + actor("hold_up", yx, yy, "yellow", rot=-ang*0.6)
     # Green: slab-style hops between two blocks
     hop = abs(math.sin(math.pi*t*1.3)); gx = 190 + 60*math.sin(math.pi*t*0.65)
-    ov += block(140, GROUND - 6, "slab", w=96, h=30) + block(230, GROUND - 6, "slab", w=96, h=30)
+    ov += mblock(140, GROUND - 6, "court", w=96, h=36) + mblock(230, GROUND - 6, "court", w=96, h=36)
     ov += actor(air_pose(0.5) if hop > 0.3 else "land", gx, GROUND - 6 - 60*hop, "green")
     return compose("grand", ov, zoom=1.0)
 
@@ -148,8 +215,8 @@ def m4_11(t):
 SHOTS = [
  ("card4", 5.0, card4, [(0.3, "sfx/footsteps.wav", .2)]),
  ("m4_01", 6.0, m4_01, [(0.6, "sfx/whoosh.wav", .4), (0.9, "sfx/grab.wav", .5), (1.25, "sfx/grab.wav", .45), (0.0, "sfx/gurgle.wav", .3), (2.2, vo("m4", "m4_01"), 1.0)]),
- ("m4_02", 4.5, m4_02, [(0.4, "sfx/grab.wav", .5), (0.45, "sfx/lava_splash.wav", .6), (0.5, "sfx/sizzle.wav", .4), (0.6, "sfx/stone_scrape.wav", .45), (1.55, "sfx/snow_thud.wav", .5)]),
- ("m4_03", 4.0, m4_03, [(1.0, "sfx/lick.wav", .6), (1.6, "sfx/lick.wav", .5), (2.3, "sfx/oink.wav", .5)]),
+ ("m4_02", 4.5, m4_02, [(0.4, "sfx/grab.wav", .5), (0.45, "sfx/lava_splash.wav", .6), (0.5, "sfx/sizzle.wav", .4), (0.6, "sfx/stone_scrape.wav", .45), (1.75, "sfx/snow_thud.wav", .55)]),
+ ("m4_03", 5.0, m4_03, [(1.0, "sfx/lick.wav", .6), (1.6, "sfx/lick.wav", .5), (2.3, "sfx/oink.wav", .5)]),
  ("m4_04", 10.0, m4_04, [(0.0, "sfx/wind.wav", .4), (2.0, "sfx/screech.wav", .35), (2.6, vo("m4", "m4_04"), 1.0)]),
  ("m4_05", 7.0, m4_05, [(0.0, "sfx/footsteps.wav", .3), (2.0, "sfx/footsteps.wav", .3)] + [(1.0 + k*0.62, "sfx/boing.wav", .12) for k in range(9)]),
  ("m4_06", 10.0, m4_06, [(0.0, "sfx/groan.wav", .6), (2.5, "sfx/static.wav", .35), (5.0, "sfx/groan.wav", .5)]),

@@ -102,7 +102,39 @@ def grand():
         d.polygon([((x-28)*SS, (b-26)*SS), (x*SS, (b-50)*SS), ((x+28)*SS, (b-26)*SS)], fill=(120, 80, 60))
     return finish(im)
 
+def meadow():
+    """Season One: a sunny meadow with soft round trees (The Marathon)."""
+    im = grad([(0, (255, 214, 150)), (0.5, (255, 236, 200)), (1, (220, 240, 210))]); d = ImageDraw.Draw(im)
+    cx, cy = 1050*SS, 170*SS
+    for k in range(8):
+        a = k*math.pi/4 + 0.2
+        d.polygon([(cx, cy), (cx + 900*SS*math.cos(a - 0.08), cy + 900*SS*math.sin(a - 0.08)), (cx + 900*SS*math.cos(a + 0.08), cy + 900*SS*math.sin(a + 0.08))], fill=(255, 226, 170))
+    d.ellipse((cx - 70*SS, cy - 70*SS, cx + 70*SS, cy + 70*SS), fill=(255, 246, 214))
+    for layer, (col, base, amp) in enumerate((((170, 214, 140), 470, 60), ((140, 196, 120), 530, 45))):
+        pts = [(0, H)] + [(x, base - amp*math.sin(x/230 + layer*1.7)) for x in range(0, W+20, 20)] + [(W, H)]
+        d.polygon([(px*SS, py*SS) for px, py in pts], fill=col)
+        for k in range(9):   # round trees
+            tx = 60 + k*160 + layer*70; ty = base - amp*math.sin(tx/230 + layer*1.7)
+            d.rectangle(((tx - 5)*SS, (ty - 40)*SS, (tx + 5)*SS, ty*SS), fill=(120, 90, 60))
+            r = 30 - layer*6; d.ellipse(((tx - r)*SS, (ty - 40 - 2*r)*SS, (tx + r)*SS, (ty - 40)*SS), fill=(96 + layer*20, 170, 96))
+    return finish(im)
+
+def nether():
+    """Season Two: a crimson cavern with hanging basalt columns and drifting embers (The Marathon)."""
+    im = grad([(0, (40, 8, 30)), (0.55, (96, 18, 60)), (1, (150, 40, 110))]); d = ImageDraw.Draw(im)
+    for k in range(14):   # hanging basalt columns
+        x = 40 + k*100 + rng.uniform(-20, 20); w = rng.uniform(40, 80); h = rng.uniform(120, 300)
+        d.polygon([(x*SS, 0), ((x + w)*SS, 0), ((x + w*0.75)*SS, h*SS), ((x + w*0.25)*SS, (h - 20)*SS)], fill=(30, 10, 28))
+    for k in range(6):    # far rock pillars
+        x = 120 + k*230; h = rng.uniform(200, 340)
+        d.rectangle(((x - 30)*SS, (H - h)*SS, (x + 30)*SS, H*SS), fill=(58, 16, 46))
+        d.polygon([((x - 30)*SS, (H - h)*SS), (x*SS, (H - h - 30)*SS), ((x + 30)*SS, (H - h)*SS)], fill=(58, 16, 46))
+    for i in range(90):
+        x, y = rng.uniform(0, W), rng.uniform(0, 600); r = rng.uniform(1.5, 3.5)*SS
+        d.ellipse((x*SS - r, y*SS - r, x*SS + r, y*SS + r), fill=(255, 140, 220))
+    return finish(im)
+
 if __name__ == "__main__":
     import sys
-    allbg = {"heat": heat, "lava": lava, "ice": ice, "desktop": desktop, "cave": cave, "grand": grand}
+    allbg = {"heat": heat, "lava": lava, "ice": ice, "desktop": desktop, "cave": cave, "grand": grand, "meadow": meadow, "nether": nether}
     for n in (sys.argv[1:] or allbg): allbg[n]().save(f"bg/{n}.png"); print(n)
