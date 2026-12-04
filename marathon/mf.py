@@ -85,7 +85,7 @@ def mf_06(t):
         if t < 0.25: x, y = ORDER[i][1], FLOOR
         p = "land" if t < 0.25 else "launch"
         ov += M.speed_lines(x, y, 1, 0.8*(0.25 < t < 1.3), t=t, seed=i) + actor(p, x, y, who, rot=60*(t > 0.25))
-    return compose(None, ov, black=True, zoom=1.0, flash=0.9*math.exp(-(t - 1.2)*3)*(t > 1.2))
+    return compose(None, ov, black=True, zoom=1.0, flash=max(0.9*math.exp(-(t - 1.2)*3)*(t > 1.2), ease(seg(t, 3.2, 4.0))))
 
 def mf_07(t):
     """Time slows. The giant shatters into thousands of file icons, drifting up like fireflies."""
@@ -100,7 +100,7 @@ def mf_07(t):
     for i, (who, _) in enumerate(ORDER):   # the cast drifting through, slow
         x = 860 + i*40 + 30*t; y = 260 + i*18 - 10*t
         ov += actor("leap", x, y, who, scale=SC*0.8, rot=20 + 5*i + 4*t)
-    return compose(None, ov, black=True, zoom=1.0 + 0.1*seg(t, 0, 8), cx=900, cy=320)
+    return compose(None, ov, black=True, zoom=1.0 + 0.1*seg(t, 0, 8), cx=900, cy=320, flash=1 - ease(seg(t, 0, 1.2)))
 
 def mf_08(t):
     """They land in the dark. Then the dark lights up: every file in the archive, restored."""
@@ -145,6 +145,39 @@ end_card = m_card("ALL EPISODES  /  NEW FILE", "THE MARATHON", "orange")
 
 credits = m_credits(18.0)
 
+def bell(x, y, s=1.0, ring=0.0):
+    a = 18*math.sin(ring*20)*math.exp(-ring*3) if ring > 0 else 0
+    return (f'<g transform="rotate({a:.1f} {x} {y - 30*s})"><path d="M{x - 26*s},{y + 14*s} Q{x - 26*s},{y - 30*s} {x},{y - 32*s} Q{x + 26*s},{y - 30*s} {x + 26*s},{y + 14*s} Z" fill="#F2C200"/>'
+            f'<rect x="{x - 32*s}" y="{y + 10*s}" width="{64*s}" height="{8*s}" rx="{4*s}" fill="#F2C200"/><circle cx="{x}" cy="{y + 24*s}" r="{7*s}" fill="#F2C200"/></g>')
+
+def subscribe(t):
+    """Pls subscribe: the cast runs in, Red smacks the button, the bell rings, everyone waves."""
+    ov = taskbar()
+    press = math.sin(math.pi*seg(t, 2.0, 2.3)); done = t > 2.15
+    bw, bh = 380*(1 - 0.06*press), 96*(1 - 0.1*press); bx, by = 640 - bw/2, 230 - bh/2
+    ov += f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="48" fill="{"#5A6070" if done else "#CC1F1F"}"/>'
+    ov += svg_text(640, 246, "SUBSCRIBED" if done else "SUBSCRIBE", 40, "#FFFFFF")
+    ov += bell(880, 230, 1.2, max(0, t - 2.6)) + (f'<circle cx="905" cy="200" r="12" fill="#CC1F1F"/>' if t > 2.6 else "")
+    ov += svg_text(640, 120, "pls subscribe!", 46, "#FFD65A", opacity=ease(seg(t, 3.2, 3.6)))
+    for i, who in enumerate(["orange", "green", "yellow", "purple", "blue"]):
+        pose, x = walker(t, 0.1 + i*0.12, -80 - i*70, 360 + i*80 if i < 2 else 760 + (i - 2)*80, 220, seed=i)
+        if t > 3.2: pose = M.idle(lerp_pose("front", "wave", 0.5 + 0.5*math.sin(t*5 + i)), t, seed=i)
+        ov += actor(pose, x, GROUND, who, ground=GROUND)
+        if who == "orange": ov += pig(x - 4, GROUND - 232*SC, t, 0.42)
+    # Red: runs in, leaps up and smacks the button
+    if t < 1.5: rp, rx, ry = M.run_at(t*300, SC), -100 + 300*t + 230, GROUND
+    elif t < 2.2:
+        a = arc(t, 1.5, 2.2, (590, GROUND), (590, GROUND - 60), 200); rp, rx, ry = M.spline_pose([POSES["launch"], POSES["hold_up"]], a[2], cyclic=False), a[0], a[1]
+    elif t < 2.7:
+        a = arc(t, 2.2, 2.7, (590, GROUND - 60), (590, GROUND), 20); rp, rx, ry = "hold_up", a[0], a[1]
+    else: rp, rx, ry = (M.idle(lerp_pose("front", "cheer", 0.7), t), 590, GROUND)
+    ov += actor(rp, rx, ry, "red", ground=GROUND)
+    for k in range(10):   # little confetti once subscribed
+        if t > 2.2:
+            u = t - 2.2; a = k*0.63
+            ov += f'<rect x="{640 + 200*u*math.cos(a):.1f}" y="{230 + 200*u*math.sin(a) + 160*u*u:.1f}" width="8" height="8" fill="{PAD_COLS[k % 7]}" opacity="{max(0, 1 - u/2):.2f}"/>'
+    return compose("desktop", ov, zoom=1.0, fade=seg(t, 0, 0.4)*(1 - seg(t, 6.4, 7.0)))
+
 SHOTS = [
  ("card5", 5.0, card5, [(0.3, "sfx/footsteps.wav", .2)]),
  ("mf_01", 8.0, mf_01, [(0.0, "sfx/string_hold.wav", .5), (4.0, "sfx/string_hold.wav", .45), (1.8, vo("mf", "mf_01"), 1.0), (0.0, "sfx/groan.wav", .25)]),
@@ -159,5 +192,7 @@ SHOTS = [
  ("mf_09", 9.0, mf_09, [(0.4 + k*0.12, "sfx/tiny_note.wav", .2) for k in range(12)] + [(2.6, "sfx/saved.wav", .7), (3.6, vo("mf", "mf_09"), 1.0)]),
  ("mf_10", 5.0, mf_10, [(0.6, "sfx/snow_thud.wav", .4), (1.4, "sfx/snow_thud.wav", .35), (2.0, "sfx/oink_proud.wav", .7), (3.6, "sfx/record_scratch.wav", .7)]),
  ("mf_end", 5.0, end_card, []),
+ ("subscribe", 7.0, subscribe, [(0.1, "sfx/footsteps.wav", .3), (1.5, "sfx/whoosh.wav", .4), (2.1, "sfx/click_place.wav", .8), (2.15, "sfx/saved.wav", .55),
+                                (2.6, "sfx/tiny_note.wav", .6), (2.8, "sfx/tiny_note.wav", .5), (3.3, "sfx/oink_proud.wav", .55)]),
  ("credits", 18.0, credits, [(0.6 + k*0.5, "sfx/saved.wav", .15) for k in range(6)] + [(4.0, "sfx/oink_small.wav", .5), (9.5, "sfx/bass_hit.wav", .4)]),
 ]

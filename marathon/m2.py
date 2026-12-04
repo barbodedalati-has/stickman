@@ -229,7 +229,6 @@ SHOTS = [
  ("m2_08", 10.0, m2_08, [(0.8 + k/2.1, f"sfx/{['note_bass', 'note_c5', 'clap'][k % 3]}.wav", .35) for k in range(5)]
           + [(3.0 + k*0.32, f"sfx/{n}.wav", .35) for k, n in enumerate(["note_c4", "note_g4", "note_a4", "note_c5", "note_e5", "note_g5", "note_e5", "note_c5"])]
           + [(4.3, vo("m2", "m2_08"), 1.0), (6.1, "sfx/footsteps.wav", .25)]),
- ("m2_08b", 8.0, m2_08b, bridge_cues() + [(0.3, "sfx/footsteps.wav", .15)]),
  ("m2_10", 8.0, m2_10, [(0.6 + k*0.3, "sfx/tiny_note.wav", .3) for k in range(14)] + [(4.8, "sfx/saved.wav", .6), (5.0, "sfx/chime_up.wav", .4)]),
  ("m2_11", 8.0, m2_11, [(0.3, "sfx/glitch.wav", .5), (1.0, "sfx/reverse_chime.wav", .55), (2.0, "sfx/unison_steps.wav", .55)]),
  ("m2_12", 6.0, m2_12, [(0.4, vo("m2", "m2_12"), 1.0), (0.0, "sfx/static.wav", .2)]),

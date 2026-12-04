@@ -66,7 +66,7 @@ def m4_02(t):
         ov += pig(480, CLIFF - 30, t, 0.6)
     for i, (who, x) in enumerate([("red", 160), ("purple", 230), ("blue", 300)]):
         pose = lerp_pose(M.idle("side", t, seed=i), "pull", 0.6) if t < 1.75 else lerp_pose(M.idle("side", t, seed=i), "cheer", 0.5*ease(seg(t, 1.9, 2.3)))
-        ov += actor(pose, x + 120 if t < 1.75 else x + 520, CLIFF, who, ground=CLIFF, flip=t >= 1.75)
+        ov += actor(pose, x + 120 if t < 1.75 else x - 100, CLIFF, who, ground=CLIFF, flip=False)
     if 0.45 < t < 1.2:
         u = (t - 0.45)/0.75
         for k in range(6):
@@ -103,13 +103,17 @@ def m4_04(t):
 def m4_05(t):
     """Mobs everywhere: slimes bounce at them, the cast hops right over."""
     ov = grand_ground()
+    SPD = 200; S0, GAP = 760, 170
     for k in range(5):
-        sx = 1300 - 160*t + k*150; ov += slime(sx, GROUND + 30, 0.8, t, k*0.7)
+        sx = S0 - SPD*t + k*GAP; ov += slime(sx, GROUND + 30, 0.8, 0, 0)   # slimes slide in low and steady
     for i, who in enumerate(CAST):
-        x = 200 + i*80; hop = max(0, math.sin(math.pi*((t*1.6 + i*0.25) % 1)))*(t > 1.0)
-        p = air_pose(0.5) if hop > 0.2 else M.run_at(t*200 + i*30, SC)
-        ov += actor(p, x, GROUND + 30 - 70*hop, who, ground=GROUND + 30)
-        if who == "yellow": ov += carried_pig("carry", x, GROUND + 30 - 70*hop, SC, 0.5)
+        x = 200 + i*80; y = GROUND + 30; p = M.idle("side", t, seed=i)
+        for k in range(5):   # the moment slime k passes under this character, they're in the air over it
+            tc = (S0 + k*GAP - x)/SPD
+            j = M.jump(t, tc - 0.40, x, x, y, y, air=0.5, height=100, wind=0.10, settle=0.12)
+            if j: p, y = j[0], j[2]; break
+        ov += actor(p, x, y, who, ground=GROUND + 30)
+        if who == "yellow": ov += carried_pig("carry", x, y, SC, 0.5)
     return compose("grand", ov, zoom=1.15, cx=560, cy=420)
 
 def m4_05b(t):
@@ -191,7 +195,11 @@ def m4_09(t):
     arm = f'<g transform="rotate({ang:.1f} 1200 120)"><line x1="1200" y1="120" x2="1200" y2="760" stroke="#A9AAB3" stroke-width="40" stroke-linecap="round" opacity="0.9"/></g>'
     ov = grand_ground() + arm
     dodge = ease(seg(t, 1.0, 1.3))
-    ov += actor(lerp_pose(M.idle("side", t), "glide", dodge), 520, GROUND + 30 - 40*dodge, "purple", rot=-70*dodge)
+    if t < 1.0: pp = (M.idle("side", t), 520, GROUND + 30, 0)
+    elif t < 1.35: u = ease(seg(t, 1.0, 1.35)); pp = (lerp_pose("side", "glide", u), 520 - 40*u, GROUND + 30 - 50*math.sin(math.pi*u), -80*u)
+    elif t < 1.95: u = seg(t, 1.35, 1.95); pp = ("land", 480 - 110*u, GROUND + 30, -80 - 280*u)     # tuck and roll
+    else: u = ease(seg(t, 1.95, 2.3)); pp = (lerp_pose("land", M.idle("side", t), u), 370, GROUND + 30, 0)
+    ov += actor(pp[0], pp[1], pp[2], "purple", ground=GROUND + 30, rot=pp[3])
     ov += actor(lerp_pose(M.idle("side", t), "crouch", dodge), 640, GROUND + 30, "yellow") + carried_pig("crouch", 640, GROUND + 30, SC, 0.45)
     a = arc(t, 1.0, 1.6, (760, GROUND + 30), (900, GROUND + 30), 150)
     ov += actor(air_pose(a[2]) if a else M.idle("side", t), a[0] if a else (760 if t < 1.0 else 900), a[1] if a else GROUND + 30, "green", ground=GROUND + 30)
@@ -219,17 +227,20 @@ def m4_10(t):
 def m4_11(t):
     """The giant crushes the last three files in its fist. The final episode goes dark."""
     close = easein(seg(t, 0.8, 1.4))
-    ov = giant(820, GROUND + 380, 3.0, lerp_pose("front", "hold_up", 0.6), t)
-    fx, fy = 760, 230
+    gx, gy, gs = 900, GROUND + 380, 3.0
+    pose = lerp_pose(M.idle("front", t, amount=0.8), "point", 0.0)
+    P = list(POSES["front"]); P[6] = [(-26, -170), (-70, -196)]; pose = tuple(P)     # right arm reaching forward-left
+    ov = giant(gx, gy, gs, pose, t)
+    fx, fy = gx - 70*gs, gy - 196*gs
     if t < 1.4:
-        for k in range(3): ov += file_icon(fx - 60 + k*60, fy, 0.8, "plain", alpha=1 - 0.3*close)
+        for k in range(3): ov += file_icon(fx - 70 + k*70, fy - 10, 0.8, "plain", alpha=1 - 0.3*close)
     else: ov += dust(fx, fy, t, 1.4, n=24, col="#F4F6FA")
-    hand = 70 - 40*close
-    ov += f'<circle cx="{fx}" cy="{fy}" r="{hand:.1f}" fill="none" stroke="#A9AAB3" stroke-width="30" opacity="0.9"/>'
+    w = lerp(150, 70, close)   # a solid closing hand, not a ring
+    ov += f'<rect x="{fx - w/2:.1f}" y="{fy - 45:.1f}" width="{w:.1f}" height="90" rx="40" fill="#A9AAB3" opacity="{0.35 + 0.6*close:.2f}"/>'
     for i, who in enumerate(CAST):
         ov += actor(M.idle("freeze", t, seed=i, amount=0.3), 180 + i*64, GROUND + 30, who, ground=GROUND + 30)
     dark = ease(seg(t, 1.5, 2.5))
-    return compose("grand", ov, zoom=1.0, tint=("#000000", 0.55*dark), fade=1 - seg(t, 6.2, 6.8))
+    return compose("grand", ov, zoom=1.0, tint=("#000000", 0.55*dark), fade=1 - seg(t, 7.4, 8.0))
 
 SHOTS = [
  ("card4", 5.0, card4, [(0.3, "sfx/footsteps.wav", .2)]),
@@ -237,7 +248,7 @@ SHOTS = [
  ("m4_02", 4.5, m4_02, [(0.4, "sfx/grab.wav", .5), (0.45, "sfx/lava_splash.wav", .6), (0.5, "sfx/sizzle.wav", .4), (0.6, "sfx/stone_scrape.wav", .45), (1.75, "sfx/snow_thud.wav", .55)]),
  ("m4_03", 5.0, m4_03, [(1.0, "sfx/lick.wav", .6), (1.6, "sfx/lick.wav", .5), (2.3, "sfx/oink.wav", .5)]),
  ("m4_04", 10.0, m4_04, [(0.0, "sfx/wind.wav", .4), (2.0, "sfx/screech.wav", .35), (2.6, vo("m4", "m4_04"), 1.0)]),
- ("m4_05", 7.0, m4_05, [(0.0, "sfx/footsteps.wav", .3), (2.0, "sfx/footsteps.wav", .3)] + [(1.0 + k*0.62, "sfx/boing.wav", .12) for k in range(9)]),
+ ("m4_05", 7.0, m4_05, [((760 + k*170 - (200 + i*80))/200 - 0.30, "sfx/whoosh.wav", .10) for k in range(5) for i in range(6) if 0.3 < (760 + k*170 - (200 + i*80))/200 < 6.8]),
  ("m4_05b", 7.0, m4_05b, [(s0, "sfx/bass_hit.wav", .7) for s0 in (0.8, 2.4, 4.0, 5.6)] + [(s0, "sfx/distant_thud.wav", .5) for s0 in (0.8, 2.4, 4.0, 5.6)]),
  ("m4_06", 10.0, m4_06, [(0.0, "sfx/groan.wav", .6), (2.5, "sfx/static.wav", .35), (5.0, "sfx/groan.wav", .5)]),
  ("m4_07", 7.0, m4_07, [(0.0, "sfx/static.wav", .4), (2.0, "sfx/glitch.wav", .25), (4.0, "sfx/static.wav", .3)]),
@@ -245,5 +256,5 @@ SHOTS = [
           + [(0.5, "sfx/whoosh.wav", .2), (3.0, "sfx/whoosh.wav", .2), (1.5, vo("m4", "m4_07"), 1.0)]),
  ("m4_09", 6.5, m4_09, [(0.8, "sfx/whoosh.wav", .7), (1.6, "sfx/snow_thud.wav", .6), (1.8, "sfx/heartbeat.wav", .6), (2.4, "sfx/whoosh.wav", .4)]),
  ("m4_10", 8.0, m4_10, [(0.5 + k*0.4, "sfx/tiny_note.wav", .35) for k in range(7)] + [(3.3, "sfx/buzzer.wav", .45), (3.8, "sfx/static.wav", .35)]),
- ("m4_11", 7.0, m4_11, [(0.8, "sfx/groan.wav", .4), (1.4, "sfx/crunch.wav", .85), (3.4, vo("m4", "m4_11"), 1.0)]),
+ ("m4_11", 8.0, m4_11, [(0.8, "sfx/groan.wav", .4), (1.4, "sfx/crunch.wav", .85), (2.6, vo("m4", "m4_11"), 1.0)]),
 ]

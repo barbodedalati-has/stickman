@@ -16,7 +16,7 @@ for n in ["card4", "m4_01", "m4_02", "m4_03"]: STYLE[n] = "heroic"
 for n in ["m4_04", "m4_05", "m4_05b", "m4_06", "m4_07", "m4_08", "m4_09", "m4_10"]: STYLE[n] = "finale"
 STYLE["m4_11"] = "none"                                                                                            # total silence
 STYLE.update({"card5": "none", "mf_01": "none", "mf_02": "none", "mf_03": "none", "mf_04": "swell", "mf_05": "none", "mf_06": "none",
-              "mf_07": "swell", "mf_08": "triumph", "mf_09": "warm", "mf_10": "none", "mf_end": "warm", "credits": "warm"})
+              "mf_07": "swell", "mf_08": "triumph", "mf_09": "warm", "mf_10": "none", "mf_end": "warm", "subscribe": "warm", "credits": "warm"})
 
 def order():
     out = []
