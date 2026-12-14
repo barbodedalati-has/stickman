@@ -134,11 +134,19 @@ def s1_07(t):
 def s1_07b(t):
     """Green gloats, stretching. Behind, Purple climbs out of the rubble, elements crackling in both hands."""
     ov = arena(t, pillars=(260, 980)) + pillar_broken(520)
-    # Green shows off: one rubbery arm loops out to the side and waves around like a noodle, the other hand on the hip
-    P = list(POSES["side"]); P[5] = [(-16, -150), (-4, -118)]; P[6] = [(10, -170), (16, -176)]; gp = tuple(P)
-    sx, sy = shoulder(gp, 300, AY)
-    tip = (sx + 150 + 50*math.sin(t*2.2), sy - 70 - 60*math.sin(t*3.1))
-    ov += fighter(M.idle(gp, t, seed=4), 300, AY, "green", ground=AY) + stretch_arm(sx, sy, tip[0], tip[1], t, wob=1.6)
+    # Green celebrates: a string of excited hops back and forth, ending in a spin jump
+    hops = [(0.2, 260, 330, 0), (0.95, 330, 260, 0), (1.7, 260, 340, 0), (2.45, 340, 270, 0), (3.3, 270, 300, 360)]
+    gx, gy, gp, grot, gfl = 300, AY, M.idle("cheer", t, seed=4), 0, False
+    for t0, xa, xb, spin in hops:
+        j = M.jump(t, t0, xa, xb, AY, AY, air=0.5 if spin else 0.4, height=95 if spin else 70, wind=0.08, settle=0.1)
+        if j:
+            gp, gx, gy = j; gfl = xb < xa
+            if j[2] < AY - 2: gp = lerp_pose(gp, "cheer", 0.6)          # arms up in the air
+            grot = spin*ease(seg(t, t0 + 0.08, t0 + 0.58)) if spin else 0
+            break
+    else:
+        if t > 4.0: gx, gp = 300, M.idle("cheer", t, seed=4)
+    ov += fighter(gp, gx, gy, "green", ground=AY, rot=grot, flip=gfl)
     up = ease(seg(t, 1.5, 3.5)); pp = lerp_pose("kneel", "stance", up)
     ov += fighter(pp, 600, AY, "purple", ground=AY, flip=True)
     if up > 0.6:
@@ -178,7 +186,7 @@ SHOTS = [
  ("s1_06", 6.0, twos(s1_06, impacts=[0.8, 2.3, 4.0]), [(te, f, .55) for te, f in ((0.8, "sfx/palm_slap.wav"), (1.6, "sfx/clang.wav"), (2.3, "sfx/palm_slap.wav"), (3.2, "sfx/clang.wav"), (4.0, "sfx/palm_slap.wav"))]
           + [(te - 0.15, "sfx/whoosh.wav", .3) for te in (0.8, 1.6, 2.3, 3.2, 4.0)]),
  ("s1_07", 8.0, twos(s1_07, impacts=[2.5], tilt=kick_tilt([2.5])), [(0.5, "sfx/boing.wav", .5), (1.6, "sfx/whip_crack.wav", .5), (1.7, "sfx/up_whistle.wav", .3), (2.5, "sfx/crunch.wav", .8), (2.5, "sfx/stone_slam.wav", .4), (4.2, vo("s1", "s1_07"), 1.0)]),
- ("s1_07b", 7.0, twos(s1_07b), [(0.4, "sfx/boing.wav", .3), (1.0, "sfx/laugh.wav", .25), (2.0, "sfx/stone_scrape.wav", .4), (4.0, "sfx/flame.wav", .3), (4.2, "sfx/crackle.wav", .3)]),
+ ("s1_07b", 7.0, twos(s1_07b), [(t0 + 0.08, "sfx/whoosh.wav", .15) for t0 in (0.2, 0.95, 1.7, 2.45, 3.3)] + [(t0 + 0.5, "sfx/foot_plant.wav", .3) for t0 in (0.2, 0.95, 1.7, 2.45)] + [(3.9, "sfx/foot_plant.wav", .4), (1.0, "sfx/laugh.wav", .25), (2.0, "sfx/stone_scrape.wav", .4), (4.0, "sfx/flame.wav", .3), (4.2, "sfx/crackle.wav", .3)]),
  ("s1_08", 6.0, twos(s1_08), [(1.0, "sfx/hollow_drop.wav", .7)]),
  ("s1_09", 5.0, twos(s1_09), [(0.5, "sfx/breath.wav", .35)]),
  ("s1_10", 8.0, twos(s1_10), [(0.8, "sfx/whisper.wav", .6), (0.8, "sfx/unison_steps.wav", .45)]),
