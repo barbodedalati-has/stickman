@@ -134,7 +134,29 @@ def nether():
         d.ellipse((x*SS - r, y*SS - r, x*SS + r, y*SS + r), fill=(255, 140, 220))
     return finish(im)
 
+def arena_sky():
+    """Stick Wars: a dramatic dusk sky with floating rocks far below the arena."""
+    im = grad([(0, (40, 30, 80)), (0.45, (150, 70, 110)), (0.75, (245, 150, 90)), (1, (255, 200, 130))]); d = ImageDraw.Draw(im)
+    for x, y, s in ((180, 140, 1.4), (620, 90, 1.0), (1080, 160, 1.3)): cloud(d, x, y, s, (190, 110, 140))
+    for k in range(9):   # distant floating rocks
+        x = 60 + k*160 + rng.uniform(-30, 30); y = rng.uniform(420, 640); w = rng.uniform(40, 110)
+        d.polygon([((x - w)*SS, y*SS), ((x + w)*SS, y*SS), ((x + w*0.3)*SS, (y + w*0.9)*SS), ((x - w*0.4)*SS, (y + w*0.7)*SS)], fill=(110, 70, 100))
+        d.rectangle(((x - w)*SS, (y - 8)*SS, (x + w)*SS, y*SS), fill=(140, 110, 100))
+    return finish(im)
+
+def field():
+    """Stick Wars finale: a grassy field under a clear sky."""
+    im = grad([(0, (120, 190, 245)), (0.6, (190, 225, 250)), (1, (230, 245, 250))]); d = ImageDraw.Draw(im)
+    for x, y, s in ((220, 120, 1.1), (760, 80, 0.9), (1150, 140, 1.0)): cloud(d, x, y, s, (255, 255, 255))
+    for layer, (col, base, amp) in enumerate((((120, 190, 110), 500, 40), ((95, 170, 90), 560, 30))):
+        pts = [(0, H)] + [(x, base - amp*math.sin(x/300 + layer)) for x in range(0, W + 20, 20)] + [(W, H)]
+        d.polygon([(px*SS, py*SS) for px, py in pts], fill=col)
+    for i in range(160):   # grass tufts
+        x, y = rng.uniform(0, W), rng.uniform(560, H)
+        d.line(((x*SS, y*SS), ((x + rng.uniform(-4, 4))*SS, (y - rng.uniform(8, 16))*SS)), fill=(70, 140, 70), width=2*SS)
+    return finish(im)
+
 if __name__ == "__main__":
     import sys
-    allbg = {"heat": heat, "lava": lava, "ice": ice, "desktop": desktop, "cave": cave, "grand": grand, "meadow": meadow, "nether": nether}
+    allbg = {"heat": heat, "lava": lava, "ice": ice, "desktop": desktop, "cave": cave, "grand": grand, "meadow": meadow, "nether": nether, "arena_sky": arena_sky, "field": field}
     for n in (sys.argv[1:] or allbg): allbg[n]().save(f"bg/{n}.png"); print(n)

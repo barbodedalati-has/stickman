@@ -328,6 +328,85 @@ LIB.update(glitch=glitch, alarm=alarm, click_place=click_place, win_open=win_ope
            rattle=rattle, skitter=skitter, bow=bow, reverse_chime=reverse_chime, unison_steps=unison_steps, boing=boing, roar=roar,
            screech=screech, groan=groan, static=static, crunch=crunch, tiny_chimes=tiny_chimes, breath=breath, montage_sfx=montage_sfx)
 
+# ---------------------------------------------------------------- Stick Wars
+def charge_hum(d=3.0):
+    tt = t_(d); f = 90 + 260*(tt/d)**1.5
+    x = np.sin(2*np.pi*np.cumsum(f)/SR) + 0.5*np.sin(2*np.pi*np.cumsum(f*2.01)/SR) + 0.25*np.sign(np.sin(2*np.pi*np.cumsum(f*0.5)/SR))
+    x += hp(rng.standard_normal(len(tt)), 0.4)*0.25*(tt/d)
+    return norm(x*env(len(tt), 0.3, 0.1)*(0.4 + 0.6*tt/d), 0.7)
+def slice_sing(d=1.0):
+    tt = t_(d); f = 2400 - 1400*tt/d
+    w = whoosh(d); x = np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*3); x[:len(w)] += w[:len(x)]*0.8
+    return norm(x, 0.6)
+def clang(d=1.6):
+    tt = t_(d); fs = (523, 787, 1103, 1660, 2210)
+    x = sum(np.sin(2*np.pi*f*tt)*np.exp(-tt*(2 + i)) for i, f in enumerate(fs)) + hp(rng.standard_normal(len(tt)), 0.5)*np.exp(-tt*60)*2
+    return norm(x, 0.75)
+def bonk():
+    tt = t_(0.6); x = np.sin(2*np.pi*(700*np.exp(-tt*10) + 300)*tt)*np.exp(-tt*9) + np.sin(2*np.pi*1500*tt)*np.exp(-tt*7)*0.4
+    return norm(x, 0.6)
+def thunder(d=4.0):
+    tt = t_(d); x = lp(rng.standard_normal(len(tt)), 0.006)*10*env(len(tt), 0.05, 2.5)
+    c = crack_sharp(0.5); x[:len(c)] += c*0.3
+    return norm(x, 0.8)
+def flame(d=1.6):
+    tt = t_(d); n = lp(rng.standard_normal(len(tt)), 0.08)*(0.7 + 0.3*np.sin(2*np.pi*11*tt))
+    return norm((n + hp(rng.standard_normal(len(tt)), 0.4)*0.2)*env(len(tt), 0.1, 0.5), 0.7)
+def surf(d=2.4):
+    tt = t_(d); n = lp(rng.standard_normal(len(tt)), 0.05)*np.sin(np.pi*tt/d)**0.6 + hp(rng.standard_normal(len(tt)), 0.3)*0.3*np.exp(-((tt - d*0.4)/0.4)**2)
+    return norm(n, 0.75)
+def bell(d=4.0, f=330):
+    tt = t_(d); x = sum(a*np.sin(2*np.pi*f*m*tt)*np.exp(-tt*k) for a, m, k in ((1, 1, 0.8), (0.6, 2.76, 1.4), (0.4, 5.4, 2.2), (0.25, 8.93, 3)))
+    return norm(x, 0.6)
+def crackle(d=2.0):
+    out = silence(d)
+    for i in range(80):
+        tt = t_(0.015); b = hp(rng.standard_normal(len(tt)), 0.7)*np.exp(-tt*300); j = int(rng.uniform(0, d - 0.02)*SR); out[j:j+len(b)] += b*rng.uniform(0.2, 1)
+    tt = t_(d); out += np.sin(2*np.pi*np.cumsum(120 + 200*tt/d)/SR)*0.2*tt/d
+    return norm(out, 0.6)
+def laugh(d=3.0, voices=5):
+    out = silence(d)
+    for v in range(voices):
+        f0 = rng.uniform(150, 320); t0 = rng.uniform(0, 0.5)
+        for k in range(int((d - t0)/0.22)):
+            L = 0.14; tt = t_(L); f = f0*(1 - 0.15*tt/L)
+            src = np.sign(np.sin(2*np.pi*np.cumsum(f)/SR)); b = lp(src, 0.18)*np.sin(np.pi*tt/L)**2
+            j = int((t0 + k*0.22 + rng.uniform(-0.02, 0.02))*SR)
+            if j + len(b) < len(out): out[j:j+len(b)] += b*rng.uniform(0.4, 1)*(1 - k*0.05)
+    return norm(out, 0.45)
+def birds(d=6.0):
+    out = silence(d)
+    for i in range(10):
+        L = 0.18; tt = t_(L); f = rng.uniform(2500, 4200)*(1 + 0.3*np.sin(2*np.pi*18*tt))
+        b = np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*tt/L)**2; j = int(rng.uniform(0, d - 0.2)*SR); out[j:j+len(b)] += b*rng.uniform(0.2, 0.5)
+    return norm(out, 0.3)
+def whisper(d=2.4):
+    tt = t_(d); out = silence(d)
+    for v in range(6):
+        n = hp(rng.standard_normal(len(tt)), 0.25)*(0.5 + 0.5*np.sin(2*np.pi*rng.uniform(2, 4)*tt + v))
+        out += lp(n, 0.3)*env(len(tt), 0.3, 0.6)
+    rc = reverse_chime(); m = min(len(out), len(rc)); out[:m] += rc[:m]*0.3
+    return norm(out, 0.4)
+def shimmer(d=1.8):
+    x = tiny_chimes(d, 60); w = whoosh(d); m = min(len(x), len(w)); x[:m] += w[:m]*0.5
+    return norm(x, 0.6)
+def stone_slam():
+    out = bass_hit(2.5); c = crunch(); m = min(len(out), len(c)); out[:m] += c[:m]*0.6; return norm(out, 0.9)
+def whip_crack():
+    tt = t_(0.3); x = hp(rng.standard_normal(len(tt)), 0.6)*np.exp(-tt*80) + np.sin(2*np.pi*(2000*np.exp(-tt*20) + 400)*tt)*np.exp(-tt*30)
+    return norm(x, 0.8)
+def fizzle(d=1.0):
+    tt = t_(d); f = 3000*np.exp(-tt*3) + 200
+    return norm(np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*4)*0.5 + hp(rng.standard_normal(len(tt)), 0.5)*np.exp(-tt*5)*0.4, 0.5)
+def up_whistle(d=1.4):
+    tt = t_(d); f = 400*(4)**(tt/d)
+    return norm(np.sin(2*np.pi*np.cumsum(f)/SR)*env(len(tt), 0.02, 0.4), 0.4)
+def pop_hi(): return pop_in(0.2, 1100)
+def pop_lo(): return pop_in(0.25, 420)
+LIB.update(charge_hum=charge_hum, slice_sing=slice_sing, clang=clang, bonk=bonk, thunder=thunder, flame=flame, surf=surf, bell=bell,
+           bell_lo=lambda: bell(5.0, 196), crackle=crackle, laugh=laugh, birds=birds, whisper=whisper, shimmer=shimmer, stone_slam=stone_slam,
+           whip_crack=whip_crack, fizzle=fizzle, up_whistle=up_whistle, pop_hi=pop_hi, pop_lo=pop_lo)
+
 if __name__=="__main__":
     os.makedirs("sfx",exist_ok=True)
     for k,f in LIB.items(): sf.write(f"sfx/{k}.wav", f().astype(np.float32), SR)

@@ -70,9 +70,9 @@ CM = [(48, [48, 52, 55, 59]), (45, [45, 48, 52, 55]), (53, [53, 57, 60, 64]), (5
 def section(style, d):
     buf = np.zeros(int(d*SR) + SR)
     if style == "none": return buf[:int(d*SR)]
-    bpm = {"drone": 60, "tick": 104, "wood": 118, "song": 96, "brass": 126, "heroic": 112, "ice": 100,
+    bpm = {"taiko": 84, "staccato": 132, "choir": 70, "drone": 60, "tick": 104, "wood": 118, "song": 96, "brass": 126, "heroic": 112, "ice": 100,
            "tense": 70, "finale": 116, "swell": 72, "triumph": 108, "warm": 84}[style]
-    beat = 60/bpm; bar = 4*beat; prog = {"brass": DM, "heroic": DM, "tense": DM, "warm": CM, "triumph": CM, "ice": CM, "song": CM}.get(style, AM)
+    beat = 60/bpm; bar = 4*beat; prog = {"taiko": DM, "staccato": DM, "choir": CM, "brass": DM, "heroic": DM, "tense": DM, "warm": CM, "triumph": CM, "ice": CM, "song": CM}.get(style, AM)
     nbars = int(d/bar) + 1
     for b in range(nbars):
         t0 = b*bar; root, chord = prog[b % 4]
@@ -90,6 +90,15 @@ def section(style, d):
             elif style == "song":
                 place(buf, pluck(chord[k % len(chord)] + 12, 0.9), tb, 0.22)
                 if k == 3: place(buf, pluck(chord[0] + 24, 0.7), tb + beat/2, 0.12)
+            elif style == "taiko":
+                place(buf, tom(36, 0.7), tb, 0.55 if k in (0, 2) else 0.25)
+                if k == 3: place(buf, tom(41, 0.4), tb + beat/2, 0.3)
+            elif style == "staccato":
+                for e in range(2): place(buf, pluck(chord[(k*2 + e) % len(chord)], 0.18, 18), tb + e*beat/2, 0.28)
+                if k % 2 == 0: place(buf, tick(), tb, 0.12)
+            elif style == "choir":
+                if k == 0: place(buf, pad([c + 12 for c in chord], bar*1.05, 0.05), tb, 0.25)
+                if k in (0, 2): place(buf, tom(33, 1.0), tb, 0.3)
             elif style == "brass":
                 place(buf, tom(38 if k % 2 == 0 else 43), tb, 0.45)
                 if k == 0: place(buf, brass([root - 12, root - 5], bar*0.9), tb, 0.35)
