@@ -77,8 +77,8 @@ def s2_05(t):
     rr = np.random.default_rng(7); n = int(100*ease(seg(t, 1.2, 3.0)))
     spots = [(rr.uniform(60, 1220), rr.uniform(0, 1)) for _ in range(100)]
     for k, (x, d) in enumerate(sorted(spots, key=lambda s: s[1])[:n]):
-        s = SC*(0.35 + 0.45*d); y = AY - 150*(1 - d)
-        ov += fighter(M.idle("stance", t, seed=k), x, y, "blue", scale=s, flip=x > 640, alpha=0.6 + 0.4*d)
+        s = SC*(0.45 + 0.4*d)                       # every clone stands on the arena floor
+        ov += fighter(M.idle("stance", t, seed=k), x, AY, "blue", ground=AY, scale=s, flip=x > 640, alpha=0.65 + 0.35*d)
     return compose("arena_sky", ov, zoom=1.0 + 0.3*(1 - ease(seg(t, 0.8, 3.0))), cx=700, cy=400)
 
 def s2_06(t):
@@ -143,31 +143,33 @@ def s2_09(t):
         u = easein(seg(t, 1.4, 1.9)); gx = lerp(1320, 640, u); gy = lerp(AY + 80, AY - 40, u)
         ov += smear([("launch", gx + 80, gy, -90), ("launch", gx + 40, gy, -90)], "green", flip=True) + fighter("launch", gx, gy, "green", rot=-90, flip=True)
         bp = M.idle("side", t)
-    else:
-        gx = 600; bp = "fall"
-        ov += fighter(lerp_pose("fall", "kneel", ease(seg(t, 2.6, 3.2))), 720, AY, "green", ground=AY)
-    bx, by, br = knock(t, 1.9, 640, -320, AY, 70, 0.6) if t >= 1.9 else (640, AY, 0)
-    ov += fighter(bp if t < 1.9 else ("fall" if t < 2.5 else lerp_pose("fall", "kneel", ease(seg(t, 2.6, 3.2)))), bx, by, "blue", ground=AY, rot=br if t < 2.5 else 0)
+    else:   # out cold, instantly
+        bp = "fall"
+        ov += lying(720, AY, "green", tilt=2)
+    if t < 1.9: ov += fighter(bp, 640, AY, "blue", ground=AY)
+    elif t < 2.5:
+        bx, by, br = knock(t, 1.9, 640, -320, AY, 70, 0.6); ov += fighter("fall", bx, by, "blue", rot=br)
+    else: ov += lying(320, AY, "blue", face_up=False, tilt=-2)
     ov += f'<line x1="980" y1="{AY - 220}" x2="980" y2="{AY}" stroke="#B8AC9C" stroke-width="40"/>' if False else ""
     ov += explosion(640, AY - 120, t, 1.9, 0.5) + dust(400, AY, t, 2.4, 1.2)
     return compose("arena_sky", ov, zoom=1.0)
 
 def s2_10(t):
     """Green and Blue lie on the ground, seeing stars."""
-    ov = arena(t) + lying(560, AY, "green", tilt=2*math.sin(t*3)) + lying(720, AY, "blue", face_up=False, tilt=2*math.sin(t*3 + 1))
-    for k, x in enumerate((540, 700)):
+    ov = arena(t) + lying(720, AY, "green", tilt=2*math.sin(t*3)) + lying(320, AY, "blue", face_up=False, tilt=2*math.sin(t*3 + 1))
+    for k, x in enumerate((700, 300)):
         for j in range(3):
             a = t*5 + j*2.09 + k
             ov += f'<circle cx="{x + 30*math.cos(a):.1f}" cy="{AY - 50 + 8*math.sin(a):.1f}" r="5" fill="#FFD65A"/>'
-    return compose("arena_sky", ov, zoom=1.8, cx=640, cy=AY - 60)
+    return compose("arena_sky", ov, zoom=1.5, cx=520, cy=AY - 60)
 
 def s2_11(t):
     """Beside them, Purple raises both palms. The sky darkens. The arena begins to shake."""
     dark = ease(seg(t, 0.8, 4.0)); ov = arena(t)
-    ov += lying(420, AY, "green") + lying(560, AY, "blue", face_up=False)
+    ov += lying(720, AY, "green") + lying(320, AY, "blue", face_up=False)
     pp = lerp_pose(M.idle("side", t, seed=5), "float_palms", ease(seg(t, 0.4, 1.2)))
-    ov += fighter(pp, 800, AY, "purple", ground=AY)
-    for side, kind in (("L", "fire"), ("R", "water")): ov += hand_glow(*hand(pp, 800, AY, side=side), kind, ease(seg(t, 1.0, 2.0)))
+    ov += fighter(pp, 940, AY, "purple", ground=AY)
+    for side, kind in (("L", "fire"), ("R", "water")): ov += hand_glow(*hand(pp, 940, AY, side=side), kind, ease(seg(t, 1.0, 2.0)))
     flash = 0.5 if 5.5 < t < 5.6 else 0
     shake = 4*dark*math.sin(t*50)
     return compose("arena_sky", ov, zoom=1.2, cx=640 + shake, cy=400, tint=("#0A0618", 0.55*dark), flash=flash, fade=1 - seg(t, 7.4, 8.0))
