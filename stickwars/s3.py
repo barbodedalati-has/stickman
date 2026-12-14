@@ -45,9 +45,19 @@ def s3_02(t):
 def s3_03(t):
     """A wave of water rises behind Purple and crashes forward."""
     g, y = float_purple(t, kinds=("water", "water"))
-    rise = ease(seg(t, 0.3, 2.0)); crash = easein(seg(t, 2.6, 3.8))
-    ov = arena(t) + water_wave(PX - 260 - 500*crash*0 - 300*crash, AY, 260*rise*(1 - 0.4*crash), t, 520) + g
-    ov += fighter(lerp_pose(M.idle("stance", t), "recoil", 0.6*rise), 200, AY, "red", ground=AY)
+    rise = ease(seg(t, 0.3, 2.0)); crash = easein(seg(t, 2.6, 3.6)); hit = 3.3
+    ov = arena(t) + g
+    if t < hit + 0.8: ov += f'<g opacity="{1 - seg(t, hit + 0.3, hit + 0.8):.2f}">' + water_wave(PX - 260 - 340*crash, AY, 260*rise*(1 - 0.4*crash), t, 520) + '</g>'
+    if t < hit: ov += fighter(lerp_pose(M.idle("stance", t), "recoil", 0.6*rise), 200, AY, "red", ground=AY)
+    elif t < hit + 0.7:   # swept off their feet and tumbling back
+        kx, ky, kr = knock(t, hit, 200, -130, AY, 80, 0.7); ov += fighter("fall", kx, ky, "red", rot=kr*0.6)
+    else: ov += fighter(lerp_pose("kneel", M.idle("stance", t), ease(seg(t, hit + 1.4, hit + 2.2))), 70, AY, "red", ground=AY)
+    if t > hit:   # spray + puddle
+        u = t - hit
+        for k in range(14):
+            a = -math.pi*(0.15 + 0.7*k/13); sp = 160 + 40*(k % 3)
+            ov += f'<circle cx="{150 + sp*u*math.cos(a):.1f}" cy="{AY - 60 + sp*u*math.sin(a) + 300*u*u:.1f}" r="{6 - 3*min(1, u):.1f}" fill="#8FE8F5" opacity="{max(0, 1 - u):.2f}"/>'
+        ov += f'<ellipse cx="140" cy="{AY + 2}" rx="{120*min(1, u*2):.1f}" ry="8" fill="#2FC3D6" opacity="{0.6*(1 - seg(t, hit + 1.0, hit + 2.5)):.2f}"/>'
     return compose("arena_sky", ov, zoom=1.0, tint=STORM)
 
 def s3_04(t):
@@ -57,10 +67,10 @@ def s3_04(t):
     ov += fighter("fire_push" if t > 0.3 else "cup_side", 160, AY, "red", ground=AY)
     hx, hy = hand("fire_push", 160, AY)
     if 0.3 < t < hit + 0.6: ov += beam(hx + 10, hy, lerp(hx, 900, seg(t, 0.3, hit)), t, width=40)
-    steam = ease(seg(t, hit, hit + 0.8))
+    steam = ease(seg(t, hit, hit + 0.8)); clear = ease(seg(t, hit + 1.8, hit + 4.6))
     for k in range(18):
-        a = k*0.35; r = 80 + 520*steam
-        ov += f'<circle cx="{560 + r*math.cos(a)*0.9:.1f}" cy="{AY - 150 + r*math.sin(a)*0.5:.1f}" r="{90 + 60*steam:.1f}" fill="#F2F4F8" opacity="{0.55*steam:.2f}"/>'
+        a = k*0.35; r = 80 + 520*steam + 200*clear
+        ov += f'<circle cx="{560 + r*math.cos(a)*0.9:.1f}" cy="{AY - 150 + r*math.sin(a)*0.5 - 80*clear:.1f}" r="{90 + 60*steam:.1f}" fill="#F2F4F8" opacity="{0.55*steam*(1 - clear) + 0.12*steam:.2f}"/>'
     return compose("arena_sky", ov, zoom=1.0, tint=STORM, flash=0.6*math.exp(-(t - hit)*5)*(t > hit))
 
 def fog(t, amt=1.0):
@@ -71,12 +81,12 @@ def s3_05(t):
     ov = arena(t)
     for who, x0, v in (("yellow", 200, 120), ("red", 1100, -90), ("purple", 620, 30)):
         x = x0 + v*t; ov += fighter(M.run_at(abs(v)*t, SC) if who != "purple" else M.idle("float_palms", t), x, AY if who != "purple" else AY - 140, who, flip=v < 0, alpha=0.35)
-    ov += fog(t) + (sparks(200 + 120*3.0, AY - 160, t, 3.0, 6, "#FFFFFF"))
+    ov += fog(t, 0.55 - 0.25*seg(t, 0, 6)) + (sparks(200 + 120*3.0, AY - 160, t, 3.0, 6, "#FFFFFF"))
     return compose("arena_sky", ov, zoom=1.1, tint=STORM)
 
 def s3_06(t):
     """Yellow charges. Purple lifts a column of earth underneath. Yellow leaps off it and slashes down."""
-    ov = arena(t) + fog(t, 0.5)
+    ov = arena(t) + fog(t, 0.3*(1 - seg(t, 0, 4)))
     col = ease(seg(t, 0.7, 1.1)); ov += earth_column(560, AY, 200*col)
     if t < 0.9: yx, yy, yp = lerp(200, 540, seg(t, 0, 0.9)), AY, M.run_at(t*400, SC)
     elif t < 1.1: yx, yy, yp = 560, AY - 200*col, "land"
@@ -149,9 +159,21 @@ def s3_10(t):
 
 def s3_11(t):
     """The tornado calms. Silence. Purple lies on the ground, powers spent."""
-    calm = ease(seg(t, 0.0, 2.5)); ov = arena(t) + tornado(640, AY, t*(1 - calm*0.8), 520*(1 - calm), 240*(1 - calm), 0.9*(1 - calm))
-    if t > 1.5: ov += lying(640, AY, "purple", tilt=1)
-    else: ov += fighter("fall", 640, lerp(AY - 260, AY, easein(seg(t, 0.8, 1.5))) + 110*SC*seg(t, 1.3, 1.5), "purple", rot=-90*seg(t, 0.8, 1.5))
+    calm = ease(seg(t, 1.2, 3.4)); ov = arena(t) + tornado(640, AY, t*(1 - calm*0.8), 520*(1 - calm), 240*(1 - calm), 0.9*(1 - calm))
+    drop, land = 2.4, 3.0
+    if t < drop:   # straining in the eye of the storm; the glows sputter and die
+        y = AY - 230 + 6*math.sin(t*25)*seg(t, 0.8, 2.4)
+        pp = lerp_pose(M.idle("float_palms", t, seed=5), "winded", ease(seg(t, 1.6, 2.4)))
+        ov += fighter(pp, 640, y, "purple")
+        power = (1 - seg(t, 0.6, 2.2))*(0.5 + 0.5*(int(t*12) % 2))
+        for side, kind in (("L", "fire"), ("R", "air")):
+            if power > 0.05: ov += hand_glow(*hand(pp, 640, y, side=side), kind, power)
+    elif t < land: u = easein(seg(t, drop, land)); ov += fighter("fall", 640, lerp(AY - 230, AY, u) + 110*SC*seg(t, land - 0.15, land), "purple", rot=-90*u)
+    else:
+        ov += lying(640, AY, "purple", tilt=1)
+        for j in range(3):
+            a = t*5 + j*2.09; ov += f'<circle cx="{600 + 30*math.cos(a):.1f}" cy="{AY - 50 + 8*math.sin(a):.1f}" r="5" fill="#FFD65A"/>'
+    ov += dust(640, AY, t, land, 1.6)
     for who, x in (("red", 420), ("yellow", 860), ("green", 260), ("blue", 1020)):
         ov += fighter(M.idle("winded", t, seed=x/100, amount=2.0), x, AY, who, ground=AY, flip=x > 640)
     return compose("arena_sky", ov, zoom=1.0, tint=("#0A0618", 0.5*(1 - calm) + 0.2))
@@ -171,7 +193,7 @@ SHOTS = [
  ("card3", 5.0, twos(card3), [(0.2, "sfx/whoosh.wav", .3)]),
  ("s3_01", 10.0, twos(s3_01), [(0.3, "sfx/crystal_sweep.wav", .4), (0.0, "sfx/wind.wav", .3), (2.0, vo("s3", "s3_01"), 1.0)]),
  ("s3_02", 6.0, twos(s3_02, impacts=[1.35]), [(0.5, "sfx/flame.wav", .7), (1.25, "sfx/whoosh.wav", .4), (1.35, "sfx/sizzle.wav", .6), (1.35, "sfx/clang.wav", .35)]),
- ("s3_03", 6.0, twos(s3_03), [(0.3, "sfx/surf.wav", .7), (2.6, "sfx/surf.wav", .8)]),
+ ("s3_03", 6.0, twos(s3_03, impacts=[3.3], tilt=kick_tilt([3.3])), [(0.3, "sfx/surf.wav", .7), (2.6, "sfx/surf.wav", .8), (3.3, "sfx/lava_splash.wav", .7), (3.3, "sfx/snow_thud.wav", .5), (4.0, "sfx/snow_thud.wav", .35)]),
  ("s3_04", 6.0, twos(s3_04, impacts=[1.0], tilt=kick_tilt([1.0])), [(0.3, "sfx/charge_hum.wav", .3), (1.0, "sfx/sizzle.wav", .8), (1.0, "sfx/bass_hit.wav", .6)]),
  ("s3_05", 6.0, twos(s3_05), [(0.0, "sfx/wind.wav", .4), (3.0, "sfx/clang.wav", .3), (1.0, "sfx/footsteps.wav", .15)]),
  ("s3_06", 7.0, twos(s3_06, impacts=[2.0], tilt=kick_tilt([2.0])), [(0.0, "sfx/footsteps.wav", .3), (0.7, "sfx/eruption.wav", .45), (1.1, "sfx/whoosh.wav", .4), (2.0, "sfx/clang.wav", .9), (4.0, vo("s3", "s3_06"), 1.0)]),
@@ -180,6 +202,6 @@ SHOTS = [
  ("s3_08b", 6.0, twos(s3_08b, impacts=[0.8, 3.4]), [(0.0, "sfx/wind.wav", .5)] + [(ts, "sfx/thunder.wav", .55) for ts in (0.8, 2.1, 3.4)] + [(ts, "sfx/crack_sharp.wav", .4) for ts in (0.8, 2.1, 3.4)]),
  ("s3_09", 6.0, twos(s3_09), [(0.0, "sfx/wind.wav", .5), (1.0, "sfx/up_whistle.wav", .35), (1.6, "sfx/up_whistle.wav", .3)]),
  ("s3_10", 7.0, twos(s3_10), [(0.0, "sfx/wind.wav", .3), (0.5, "sfx/breath.wav", .5), (1.0, vo("s3", "s3_09"), 1.0)]),
- ("s3_11", 7.0, twos(s3_11), [(0.0, "sfx/wind.wav", .3), (1.5, "sfx/snow_thud.wav", .4), (3.5, "sfx/tiny_note.wav", .5)]),
+ ("s3_11", 7.0, twos(s3_11, impacts=[3.0]), [(0.0, "sfx/wind.wav", .3), (0.6, "sfx/fizzle.wav", .5), (1.6, "sfx/fizzle.wav", .35), (2.4, "sfx/fall_whistle.wav", .3), (3.0, "sfx/snow_thud.wav", .7), (3.2, "sfx/dizzy.wav", .35), (4.6, "sfx/tiny_note.wav", .5)]),
  ("s3_12", 9.0, twos(s3_12), [(1.2 + k*1.1, "sfx/distant_thud.wav", .55) for k in range(3)] + [(2.0, "sfx/bell.wav", .6), (4.4, vo("s3", "s3_11"), 1.0)]),
 ]

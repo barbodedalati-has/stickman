@@ -20,7 +20,7 @@ def faced(t, recoil=0.0, push=0.0, skip=()):
 
 def black(t, pose="arms_crossed", form=0, power=1.0, x=BX, y=AY):
     g = aura(x, y, form, t, power=power) if form else ""
-    return g + fighter(M.idle(pose, t, amount=0.4), x, y, "black", ground=y)
+    return g + fighter(M.idle(pose, t, amount=0.4), x, y, "black", ground=y, flip=True)   # faces left, toward the others
 
 def s4_01(t):
     """Every fighter turns to face Black. Some are on their knees. All of them look terrified."""
@@ -71,15 +71,26 @@ def s4_04(t):
     if 0.9 < t < 1.6: ov += speed_radial(BX, AY - 110, t, n=40, col="#FFE27A", a=0.45)
     return compose("arena_sky", ov, zoom=1.0, tint=("#0A0618", 0.35))
 
+PULSE = 1.9; SPD = 360
+def ring_r(t): return 60 + 900*(t - PULSE)
+def pop_time(x0):
+    """When this clone meets the shockwave (or touches the aura, whichever comes first)."""
+    tt = PULSE
+    while tt < 6:
+        x = x0 + SPD*tt
+        if BX - x <= max(110, ring_r(tt)): return tt
+        tt += 1/60
+    return 6
 def s4_05(t):
-    """Blue's whole clone army charges Black. One pulse of the aura erases them all."""
-    ov = arena(t, pillars=(260, 980)) + black(t, form=2, power=1.0 + 0.6*math.exp(-(t - 3.0)*4)*(t > 3.0))
+    """Blue's whole clone army charges Black. One pulse of the aura erases each clone the instant it hits."""
+    ov = arena(t, pillars=(260, 980)) + black(t, form=2, power=1.0 + 0.6*math.exp(-(t - PULSE)*4)*(t > PULSE))
     for k in range(40):
-        x0 = -40 - (k % 10)*60; y = AY - (k // 10)*30; x = x0 + 360*t
-        if t < 3.0 + (k % 7)*0.03: ov += fighter(M.run_at(x, SC*0.7), min(x, BX - 120), y, "blue", scale=SC*0.7)
-        ov += puff(min(x0 + 360*3.0, BX - 120), y, t, 3.0 + (k % 7)*0.03)
-    if t > 3.0:
-        u = t - 3.0; ov += f'<circle cx="{BX}" cy="{AY - 110}" r="{60 + 900*u:.1f}" fill="none" stroke="#FFE27A" stroke-width="{max(1, 30*(1 - u)):.1f}" opacity="{max(0, 1 - u):.2f}"/>'
+        x0 = 380 - (k % 10)*60 - (k // 10)*25; y = AY; tp = pop_time(x0)
+        x = min(x0 + SPD*t, BX - 110)
+        if t < tp: ov += fighter(M.run_at(x, SC*0.7), x, y, "blue", ground=AY, scale=SC*0.7)
+        ov += puff(min(x0 + SPD*tp, BX - 110), y, t, tp)
+    if t > PULSE:
+        u = t - PULSE; ov += f'<circle cx="{BX}" cy="{AY - 110}" r="{ring_r(t):.1f}" fill="none" stroke="#FFE27A" stroke-width="{max(1, 30*(1 - u)):.1f}" opacity="{max(0, 1 - u):.2f}"/>'
     return compose("arena_sky", ov, zoom=1.0, tint=("#0A0618", 0.35))
 
 def s4_06(t):
@@ -140,8 +151,12 @@ def s4_11(t):
     ov += aura(BX, AY, 3, t, power=1.3) + fighter(P if t < 1.4 else lerp_pose("duck", "side", ease(seg(t, 1.4, 2.0))), BX, AY - 20*up*(t < slam), "black", ground=AY)
     for i, (who, x, rest) in enumerate(CAST):
         if t < slam: ov += fighter(lerp_pose(M.idle(rest, t, seed=i), "recoil", 0.6), x, AY, who, ground=AY); continue
-        kx, ky, kr = knock(t, slam + 0.05*i, x, -120 - 30*i, AY, 140, 0.7)
-        ov += fighter("fall", kx, ky + 40*br*(i % 2), who, rot=kr)
+        # slow-motion tumble: blasted back, then drifting and turning slowly down through the breaking arena
+        t0 = slam + 0.05*i; u = clamp((t - t0)/6.0); sl = easeout(u)
+        kx = x - (150 + 45*i)*sl; ky = AY - 170*math.sin(math.pi*min(1, u*1.6)*0.6) + 140*u*u + 40*br*(i % 2)
+        kr = -(60 + 25*i)*u*6 + 8*math.sin(t*2 + i)
+        flail = 0.5 + 0.5*math.sin(t*2.6 + i*1.3)                         # arms and legs flail, slowly
+        ov += smear([(lerp_pose("fall", "leap", flail), kx + 14, ky + 4, kr + 6)], who) + fighter(lerp_pose("fall", "leap", flail), kx, ky, who, rot=kr)
     ov += explosion(BX, AY, t, slam, 1.4, ("#FFFFFF", "#FF5A5A", "#B3122E"))
     return compose("arena_sky", ov, zoom=1.0, tint=("#2A0610", 0.35))
 
@@ -163,7 +178,7 @@ SHOTS = [
  ("s4_02b", 6.0, twos(s4_02b), [(0.0, "sfx/heartbeat.wav", .5), (3.0, "sfx/shimmer.wav", .3), (5.0, "sfx/pop_lo.wav", .4)]),
  ("s4_03", 9.0, twos(s4_03), [(0.5, "sfx/crackle.wav", .6), (1.0, "sfx/charge_hum.wav", .45), (3.0, "sfx/crackle.wav", .5)]),
  ("s4_04", 8.0, twos(s4_04, impacts=[0.9], tilt=kick_tilt([0.9])), [(0.5, "sfx/crystal_sweep.wav", .5), (0.9, "sfx/wind.wav", .7), (0.9, "sfx/orch_hit.wav", .5), (4.3, vo("s4", "s4_04"), 1.0)]),
- ("s4_05", 7.0, twos(s4_05, impacts=[3.0]), [(0.0, "sfx/unison_steps.wav", .5), (3.0, "sfx/bass_hit.wav", .6)] + [(3.0 + k*0.03, "sfx/pop_in.wav", .2) for k in range(7)]),
+ ("s4_05", 7.0, twos(s4_05, impacts=[1.9]), [(0.0, "sfx/unison_steps.wav", .5), (1.9, "sfx/bass_hit.wav", .6)] + [(1.95 + k*0.06, "sfx/pop_in.wav", .2) for k in range(8)]),
  ("s4_06", 7.0, twos(s4_06), [(0.3, "sfx/charge_hum.wav", .5), (0.8, "sfx/crackle.wav", .5), (2.2, "sfx/fizzle.wav", .6)]),
  ("s4_07", 6.0, twos(s4_07, impacts=[0.9], hold=0.6), [(0.1, "sfx/footsteps.wav", .25), (0.8, "sfx/whoosh.wav", .4), (0.9, "sfx/clang.wav", .55)]),
  ("s4_08", 7.0, twos(s4_08), [(0.2, "sfx/boing.wav", .4), (1.2, "sfx/whip_crack.wav", .5), (1.25, "sfx/up_whistle.wav", .5), (3.4, vo("s4", "s4_08"), 1.0)]),
