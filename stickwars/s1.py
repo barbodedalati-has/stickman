@@ -22,13 +22,33 @@ def s1_01(t):
     return compose("arena_sky", ov, zoom=1.25 - 0.15*u, cx=lerp(500, 680, u), cy=400, fade=seg(t, 0, 0.4))
 
 def s1_02(t):
-    """Red and Yellow square off in the middle. Small feints."""
+    """The stare-down: bouncing on their toes, circling closer, a blade levelled, a fist sparking... then both coil to spring."""
     ov = arena(t)
-    f1 = math.sin(math.pi*seg(t, 1.2, 1.6)); f2 = math.sin(math.pi*seg(t, 3.0, 3.4))
-    ov += fighter(lerp_pose(M.idle("stance", t), "punch", 0.35*f1), RX + 200 + 20*f1, AY, "red", ground=AY)
-    ov += fighter(lerp_pose(M.idle("stance", t, seed=2), "punch", 0.35*f2), YX - 200 - 20*f2, AY, "yellow", ground=AY, flip=True)
-    hx, hy = hand(M.idle("stance", t, seed=2), YX - 200, AY, flip=True); ov += sword(hx, hy, 200, glow=0.3)
-    return compose("arena_sky", ov, zoom=1.6, cx=640, cy=430)
+    gap = lerp(300, 190, ease(seg(t, 0.0, 3.2)))
+    circle = 22*math.sin(t*1.8)
+    bounce = lambda ph: 7*abs(math.sin(t*2*math.pi*1.25 + ph))
+    coil = ease(seg(t, 3.4, 4.6))                                   # anticipation: both sink low, ready to explode
+    rp = lerp_pose(lerp_pose(M.idle("stance", t), "duck", 0.15*abs(math.sin(t*7.85))), "duck", 1.0*coil)
+    yp = lerp_pose(lerp_pose(M.idle("stance", t, seed=2), "duck", 0.15*abs(math.sin(t*7.85 + 1))), "duck", 1.0*coil)
+    point = ease(seg(t, 1.8, 2.3))*(1 - coil)
+    yp = lerp_pose(yp, "point", 0.8*point)
+    rx = 640 - gap/2 + circle; yx = 640 + gap/2 + circle*0.6
+    ry = AY - bounce(0)*(1 - coil); yy = AY - bounce(1.6)*(1 - coil)
+    ov += dust(rx, AY, t, 3.6, 1.0) + dust(yx, AY, t, 3.7, 1.0)
+    ov += fighter(rp, rx, ry, "red", ground=AY, rot=10*coil) + fighter(yp, yx, yy, "yellow", ground=AY, flip=True, rot=-10*coil)
+    hx, hy = hand(yp, yx, yy, flip=True); ang = lerp(220, 180, point) + 25*coil
+    ov += sword(hx, hy, ang, glow=0.3 + 0.7*point)
+    if 2.2 < t < 2.7:   # glint running along the blade
+        u = seg(t, 2.2, 2.7); gx, gy = hx + 100*SC*u*math.cos(math.radians(ang)), hy + 100*SC*u*math.sin(math.radians(ang))
+        ov += f'<path d="M{gx:.1f},{gy - 14} L{gx + 3:.1f},{gy - 3} L{gx + 14:.1f},{gy} L{gx + 3:.1f},{gy + 3} L{gx:.1f},{gy + 14} L{gx - 3:.1f},{gy + 3} L{gx - 14:.1f},{gy} L{gx - 3:.1f},{gy - 3} Z" fill="#FFFFFF"/>'
+    fx, fy = hand(rp, rx, ry)
+    if t > 2.0: ov += glow_circle(fx, fy, 6 + 6*coil, CYAN, 0.4 + 0.5*abs(math.sin(t*14)), 3)   # Red's fist crackles
+    for k in range(6):   # wind streaks between them, building
+        y = AY - 30 - 45*k; x = (k*230 - 900*t) % 1500 - 100
+        ov += f'<line x1="{x:.0f}" y1="{y}" x2="{x + 140:.0f}" y2="{y}" stroke="#FFFFFF" stroke-width="3" opacity="{0.15 + 0.35*coil:.2f}"/>'
+    if coil > 0.2: ov += speed_radial(640, AY - 140, t, n=int(20 + 40*coil), a=0.35*coil)
+    z = lerp(1.45, 1.85, ease(seg(t, 0.0, 5.8)))
+    return compose("arena_sky", ov, zoom=z, cx=640 + circle*0.8, cy=AY - 130 + 40*coil, tint=("#000000", 0.2*coil))
 
 def s1_03(t):
     """Red cups both hands at one side. A ball of light builds. Wind swirls, the floor cracks, rocks lift."""
@@ -114,9 +134,11 @@ def s1_07(t):
 def s1_07b(t):
     """Green gloats, stretching. Behind, Purple climbs out of the rubble, elements crackling in both hands."""
     ov = arena(t, pillars=(260, 980)) + pillar_broken(520)
-    stretch = 1 + 0.5*abs(math.sin(t*2.5))
-    sx, sy = shoulder("cheer", 300, AY); ov += f'<line x1="{sx}" y1="{sy}" x2="{sx}" y2="{sy - 120*stretch:.1f}" stroke="#2DB84C" stroke-width="{10*SC:.1f}" stroke-linecap="round"/>'
-    ov += fighter(M.idle("cheer", t, seed=4), 300, AY, "green", ground=AY)
+    # Green shows off: one rubbery arm loops out to the side and waves around like a noodle, the other hand on the hip
+    P = list(POSES["side"]); P[5] = [(-16, -150), (-4, -118)]; P[6] = [(10, -170), (16, -176)]; gp = tuple(P)
+    sx, sy = shoulder(gp, 300, AY)
+    tip = (sx + 150 + 50*math.sin(t*2.2), sy - 70 - 60*math.sin(t*3.1))
+    ov += fighter(M.idle(gp, t, seed=4), 300, AY, "green", ground=AY) + stretch_arm(sx, sy, tip[0], tip[1], t, wob=1.6)
     up = ease(seg(t, 1.5, 3.5)); pp = lerp_pose("kneel", "stance", up)
     ov += fighter(pp, 600, AY, "purple", ground=AY, flip=True)
     if up > 0.6:
@@ -149,7 +171,7 @@ def s1_10(t):
 SHOTS = [
  ("card1", 5.0, twos(card1), [(0.2, "sfx/whoosh.wav", .3)]),
  ("s1_01", 11.0, twos(s1_01), [(1.2, vo("s1", "s1_01"), 1.0), (0.0, "sfx/wind.wav", .25)]),
- ("s1_02", 6.0, twos(s1_02), [(1.2, "sfx/whoosh.wav", .3), (3.0, "sfx/whoosh.wav", .3)]),
+ ("s1_02", 6.0, twos(s1_02, tilt=lambda t: 1.2*math.sin(t*3)*seg(t, 3.4, 5.0)), [(0.2, "sfx/footsteps.wav", .25), (1.6, "sfx/footsteps.wav", .2), (1.9, "sfx/slice_sing.wav", .3), (2.2, "sfx/tiny_note.wav", .35), (2.0, "sfx/crackle.wav", .25), (3.4, "sfx/heartbeat.wav", .55), (3.6, "sfx/stone_scrape.wav", .3), (3.5, "sfx/wind.wav", .45)]),
  ("s1_03", 9.0, twos(s1_03, tilt=lambda t: 1.5*math.sin(t*30)*seg(t, 5, 8.5)), [(0.6, "sfx/charge_hum.wav", .7), (3.4, "sfx/charge_hum.wav", .6), (1.5, "sfx/stone_scrape.wav", .35), (2.0, "sfx/wind.wav", .4)]),
  ("s1_04", 6.0, twos(s1_04), [(0.4, "sfx/clang.wav", .2), (1.8, "sfx/whoosh.wav", .6), (2.0, "sfx/slice_sing.wav", .6)]),
  ("s1_05", 7.0, twos(s1_05, impacts=[0.75], tilt=kick_tilt([0.75], 5)), [(0.1, "sfx/charge_hum.wav", .35), (0.75, "sfx/orch_hit.wav", .8), (0.75, "sfx/eruption.wav", .5), (3.2, vo("s1", "s1_05"), 1.0)]),
