@@ -10,8 +10,9 @@ card5 = sw_card("FINALE", "THE LAST STAND", "red")
 BX = 960
 TEAM = [("green", 140), ("blue", 240), ("red", 340), ("yellow", 440), ("purple", 540)]
 
-def chunks_scene(t):
-    return arena(t, broken=1.0, pillars=())
+def chunks_scene(t, broken=0.0):
+    """The arena, re-formed (pillars gone) - only the opening shot shows the chunks drifting back together."""
+    return arena(t, broken=broken, pillars=())
 
 def team(t, poses=None, rise=1.0, glow=0.0):
     g = ""
@@ -27,8 +28,9 @@ def black(t, form=3, power=1.0, pose="arms_crossed"):
 
 def sf_01(t):
     """They rise from the rubble, beaten and hurt, and stand together facing Black."""
-    rise = ease(seg(t, 0.5, 3.0))
-    ov = chunks_scene(t) + team(t, rise=rise) + black(t, form=3, power=0.6)
+    rise = ease(seg(t, 0.5, 3.0)); rebuild = 1 - ease(seg(t, 0.0, 2.2))   # chunks grind back into place as they rise
+    ov = chunks_scene(t, broken=rebuild) + team(t, rise=rise) + black(t, form=3, power=0.6)
+    if rebuild > 0.02: ov += dust(340, AY, t, 1.8, 2.0) + dust(900, AY, t, 2.0, 1.6)
     return compose("arena_sky", ov, zoom=1.05, cx=620, cy=400, tint=("#0A0618", 0.3), fade=seg(t, 0, 0.5))
 
 TOUCH = [("red", 0.8), ("yellow", 1.6), ("purple", 2.6), ("blue", 3.4), ("green", 4.4)]
@@ -125,16 +127,26 @@ def sf_08(t):
     return compose(None, ov, black=True)
 
 HEAP = [("red", 560, 0, True, 2), ("green", 640, 14, False, -4), ("blue", 600, 28, True, 5), ("yellow", 680, 40, False, -3), ("purple", 620, 52, True, 4), ("black", 670, 64, False, -2)]
-def heap_laughing(t, scale=SC):
+def heap_laughing(t, scale=SC, drop_from=None):
+    """The six in a heap. With drop_from, each one falls out of the sky and lands on the pile in turn."""
     g = ""
     for k, (who, x, h, up, tilt) in enumerate(HEAP):
-        shake = 3*abs(math.sin(t*9 + k))   # laughing
-        g += lying(x, AY + 40 - h - shake, who, scale=scale, face_up=up, pose="fall" if who != "red" else "side", tilt=tilt + 2*math.sin(t*8 + k))
+        rest_y = AY + 40 - h; breathe = 1.2*math.sin(t*1.6 + k*0.9)          # slow, natural breathing
+        pose = "fall" if who != "red" else "side"
+        if drop_from is not None:
+            tl = drop_from + k*0.45
+            if t < tl - 0.9: continue
+            if t < tl:   # falling, turning to lie flat
+                u = clamp(1 - (tl - t)/0.9); y = lerp(-240, rest_y - 90*scale, u*u)
+                g += actor("fall", x, y + 110*scale, who, scale=scale, rot=(-90 if up else 90)*u); continue
+            bounce = 10*math.exp(-(t - tl)*9)*abs(math.sin((t - tl)*18))
+            g += lying(x, rest_y - bounce, who, scale=scale, face_up=up, pose=pose, tilt=tilt); continue
+        g += lying(x, rest_y + breathe*0.4, who, scale=scale, face_up=up, pose=pose, tilt=tilt + 0.6*breathe)
     return g
 
 def sf_09(t):
-    """The light fades. A grassy field under a clear sky. All six lie in a heap, laughing."""
-    ov = heap_laughing(t)
+    """The light fades. A grassy field under a clear sky. One by one they drop out of the sky onto a heap, laughing."""
+    ov = heap_laughing(t, drop_from=1.6) if t < 5.0 else heap_laughing(t)
     return compose("field", ov, zoom=1.0 + 0.25*ease(seg(t, 0.5, 9.0)), cx=620, cy=460, flash=1 - ease(seg(t, 0, 2.5)))
 
 def sf_10(t):
@@ -193,7 +205,7 @@ def credits(t):
 
 SHOTS = [
  ("card5", 5.0, twos(card5), [(0.2, "sfx/whoosh.wav", .3)]),
- ("sf_01", 8.0, twos(sf_01), [(0.0, "sfx/string_hold.wav", .5), (4.0, "sfx/string_hold.wav", .45), (2.6, vo("sf", "sf_01"), 1.0)]),
+ ("sf_01", 8.0, twos(sf_01), [(0.0, "sfx/string_hold.wav", .5), (4.0, "sfx/string_hold.wav", .45), (0.0, "sfx/rumble_grind.wav", .35), (2.0, "sfx/stone_slam.wav", .35), (2.6, vo("sf", "sf_01"), 1.0)]),
  ("sf_02", 7.0, twos(sf_02), [(tt, f"sfx/{n}.wav", .5) for (w, tt), n in zip(TOUCH, ["note_c4", "note_g4", "note_c5", "note_e5", "note_g5"])] + [(5.4, "sfx/tiny_note.wav", .6), (4.4, "sfx/boing.wav", .25)]),
  ("sf_03", 7.0, twos(sf_03), [(0.6, vo("sf", "sf_03"), 1.0), (0.0, "sfx/wind.wav", .25)]),
  ("sf_04", 10.0, twos(sf_04, tilt=lambda t: 0.6*math.sin(t*30)*seg(t, 6, 10)), [(0.5, "sfx/charge_hum.wav", .5), (2.4, "sfx/flame.wav", .35), (2.5, "sfx/surf.wav", .25), (2.6, "sfx/wind.wav", .3),
@@ -203,7 +215,7 @@ SHOTS = [
  ("sf_07", 6.0, twos(sf_07, impacts=[0.8], hold=0.3, tilt=kick_tilt([0.8], 8)), [(0.0, "sfx/whoosh.wav", .8), (0.8, "sfx/orch_hit.wav", 1.0), (0.8, "sfx/eruption.wav", .9), (0.8, "sfx/thunder.wav", .6), (2.5, "sfx/crackle.wav", .5)]),
  ("sf_07b", 7.0, twos(sf_07b, tilt=lambda t: 1.2*math.sin(t*40)), [(0.0, "sfx/crackle.wav", .6), (0.0, "sfx/charge_hum.wav", .5), (2.0, "sfx/laugh.wav", 0.0), (3.0, "sfx/charge_hum.wav", .5), (0.5, "sfx/whip_crack.wav", .3)]),
  ("sf_08", 6.0, twos(sf_08), [(2.0, "sfx/bell.wav", .8)]),
- ("sf_09", 10.0, twos(sf_09), [(0.8, "sfx/wind.wav", .4), (1.0, "sfx/birds.wav", .6), (2.5, "sfx/laugh.wav", .6), (5.5, "sfx/laugh.wav", .5)]),
+ ("sf_09", 10.0, twos(sf_09), [(0.8, "sfx/wind.wav", .4), (1.0, "sfx/birds.wav", .6)] + [(1.6 + k*0.45, "sfx/snow_thud.wav", .4) for k in range(6)] + [(4.6, "sfx/laugh.wav", .6), (7.0, "sfx/laugh.wav", .45)]),
  ("sf_10", 8.0, twos(sf_10), [(0.0, "sfx/birds.wav", .4), (0.3, "sfx/laugh.wav", .45), (1.6, vo("sf", "sf_10"), 1.0)]),
  ("sf_11", 7.0, twos(sf_11), [(0.0, "sfx/birds.wav", .3), (1.5, "sfx/creak.wav", .6), (4.0, "sfx/clap.wav", .2), (4.5, "sfx/bell_lo.wav", .6)]),
  ("sf_end", 5.0, twos(end_card), [(0.2, "sfx/orch_hit.wav", .4)]),
