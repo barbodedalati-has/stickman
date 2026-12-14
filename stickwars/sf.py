@@ -97,7 +97,7 @@ def sf_06(t):
 def sf_07(t):
     """Both sides fire. A giant rainbow crescent meets a wall of white light."""
     hit = 0.8; ov = chunks_scene(t) + team(t, poses={"red": "fire_push", "purple": "fire_push", "yellow": "throw", "blue": "fire_push", "green": "pull"}) + black(t, form=4, power=1.3, pose="fire_push")
-    meet = lerp(640, 760, 0.5 + 0.5*math.sin(t*3)) if t > hit else None
+    meet = lerp(640, 760, 0.5 + 0.5*math.sin(t*3)) if t >= hit else None
     cx = lerp(640, 760, seg(t, 0.0, hit)) if t < hit else meet
     wx = lerp(BX - 80, 800, seg(t, 0.0, hit)) if t < hit else meet + 40
     for k, col in enumerate(("#FF5A1F", "#FFB43B", "#FFE76A", "#7BE07B", "#2FC3D6", "#A88BFF")):
